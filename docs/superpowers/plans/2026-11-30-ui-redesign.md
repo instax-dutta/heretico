@@ -23,6 +23,8 @@
 - Body contrast at least 4.5:1, large text at least 3:1.
 - Visible keyboard focus, reduced-motion support, labelled controls, and no page-level horizontal scroll at 390px.
 - Image generation was attempted and failed due provider credit exhaustion; this session is code-first with real data visualizations.
+- Visible copy may be rewritten for newcomer clarity, but `scripts/verify/app-smoke.mjs` needles must be updated in the same task to assert the new intended content rather than weakened.
+- Regenerate `public/icon.svg` and `public/og.png` in the final visual pass so share/preview surfaces match the new identity.
 
 ---
 
@@ -123,6 +125,7 @@
 - Modify: `GATES.md` only if measured evidence changes.
 
 - [ ] Start production server from `out/` and capture desktop 1440px and mobile 390px screenshots of home, leaderboard, models, model detail, artifact detail, families, and methodology.
+- [ ] Regenerate `public/icon.svg` and `public/og.png` from the new identity; verify both resolve in the export.
 - [ ] Inspect screenshots for hierarchy, contrast, overflow, loading/empty/error states, keyboard focus, reduced motion, and newcomer comprehension.
 - [ ] Run Web Interface Guidelines review and Impeccable detector once; fix material findings in one batch.
 - [ ] Spawn a fresh finish reviewer with screenshots, original request, product truth, direction contract, and detector findings.
