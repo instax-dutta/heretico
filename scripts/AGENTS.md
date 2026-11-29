@@ -37,7 +37,11 @@ Offline data pipeline and the runnable oracles behind `GATES.md`.
   gate. That is what turns a full sweep of ~9k ids on every run into a rotating
   slice; the full sweep is what exhausted the Hub limit and made 429s look like
   404s. A 7-day TTL over a 72-hour refresh means each id is rechecked roughly
-  every third run.
+  every third run. The workflow saves this cache after the link gate, not before,
+  so the gate's refreshed answers survive into the next run.
+- `lib/freshness.mjs` — `isLiveFresh`, the exact committed-vs-live timestamp
+  comparison used by `verify-freshness`; a live snapshot even one minute behind
+  fails, while a newer live snapshot from an unchanged-data refresh passes.
 - `lib/incremental.ts` — sha + `PARSER_VERSION` keyed cache decision (unit-tested)
 - `lib/pool.ts` — bounded concurrency
 - `verify/*.mjs` — gate oracles: `static`, `suite`, `snapshot`, `app-smoke`,
@@ -84,13 +88,15 @@ Offline data pipeline and the runnable oracles behind `GATES.md`.
   Caches `data/cache` and `.next/cache`; `app-smoke` runs with
   `SMOKE_SKIP_BUILD=1` after the build step to avoid a duplicate export.
   `data/cache` uses `actions/cache/restore` plus a separate
-  `actions/cache/save` with `if: always()`, because the combined action only
-  saves on success: a failed gate used to discard the whole crawl and make every
-  retry refetch every README from the rate-limited Hub.
+  `actions/cache/save` with `if: always()` after the link gate, because the
+  combined action only saves on success and a pre-gate save would lose the
+  gate's refreshed `links.json`: a failed gate used to discard the whole crawl,
+  and a pre-gate save made every run recheck the same expired ids.
   `concurrency: refresh-index` with `cancel-in-progress: false` keeps two
-  refreshes from racing; a human push can still land mid-run, which the commit
-  step reports rather than fails. The HF preflight fails only on 401/403; 429 and
-  5xx are retried and then tolerated, because throttling is not rejection.
+  refreshes from racing; a human push can still land mid-run, which makes the
+  snapshot push fail rather than deploying uncommitted data. The HF preflight
+  fails only on 401/403; 429 and 5xx are retried and then tolerated, because
+  throttling is not rejection.
   A run that deploys and verifies fresh pings `HEARTBEAT_URL` (healthchecks.io);
   that external check is the only thing that notices the pipeline stopping
   altogether, because a dropped schedule, a disabled workflow, or an account
@@ -155,8 +161,10 @@ What breaks, how to tell, and the repair. Most of it is one of five causes.
   close it by hand, or a live outage starts to look resolved.
 - **`verify-freshness` red while `deploy` is green.** The export published, but
   `https://hdir.sdad.pro/data/index.json` still serves the previous snapshot.
-  Usually Pages cache lag, which the job retries four times. If it keeps
-  failing, the deploy aliased nothing and the host is frozen.
+  The job checks out `main` after the refresh, not the trigger SHA, and retries
+  four times because Pages can cache the previous file briefly. Any live
+  timestamp older than the committed one fails; a newer one passes so a refresh
+  that found no data change can still deploy.
 - **`snapshot` red with a coverage drop.** A crawl lost repos, almost always
   HTTP 429 on the unauthenticated path. Check `HF_TOKEN` first. Never lower the
   10% floor to get green: that floor is the alarm, not the fault.
@@ -165,7 +173,9 @@ What breaks, how to tell, and the repair. Most of it is one of five causes.
   reading as "this repo has no card".
 - **A dependency PR opens and nothing merges.** Read the `auto-merge` job log;
   it prints the decision as `Allowed to auto-merge: no (ecosystem=… update=…
-  dependency=…)`. `no` is policy, not a failure.
+  dependency=…)`. `no` is policy, not a failure. TypeScript majors are ignored
+  in Dependabot because `typescript-eslint` explicitly rejects TS 7.0; remove
+  that ignore only when the lint stack supports 7.x.
 - **`auto-merge` green but the PR still open.** Either the PR edits
   `.github/workflows/` while `AUTOMERGE_TOKEN` is missing or expired, or CI did
   not pass. The step prints which of the two.

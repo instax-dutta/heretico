@@ -48,7 +48,7 @@ Scope: A working, tested static directory of Heretic models — crawl → parse 
 - [x] G9: Freshness automation is wired: incremental crawl skips unchanged repos and the scheduled workflow rebuilds and validates the snapshot
   CHECK: node scripts/verify/automation.mjs
   EXPECT: AUTOMATION VERIFIED
-  EVIDENCE: `AUTOMATION VERIFIED` — workflow (schedule, push-triggered gates, tests, static checks, crawl, snapshot, verify, build, app-smoke, change-guarded commit with a non-fatal push, staleness and freshness alerts, README cache), public/.nojekyll and public/CNAME (a missing .nojekyll serves a blank site), GitHub Pages artifact upload + deploy steps, a live-site freshness check, 4 incremental-cache tests
+  EVIDENCE: `AUTOMATION VERIFIED` — workflow (schedule, push-triggered gates, tests, static checks, crawl, snapshot, verify, build, app-smoke, change-guarded commit that fails if the snapshot cannot be pushed, post-link-gate cache save, staleness and freshness alerts, README cache), public/.nojekyll and public/CNAME (a missing .nojekyll serves a blank site), GitHub Pages artifact upload + deploy steps, a live-site freshness check against `main` with no one-day tolerance, 4 incremental-cache tests plus `tests/automation.test.ts` and `tests/freshness.test.ts`
 
 - [x] G10: The DOX tree documents every durable boundary and is internally consistent
   CHECK: node scripts/verify/dox.mjs

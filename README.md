@@ -377,7 +377,9 @@ silently are wired to say so.
   **only after CI passes on that exact PR** (`dependabot-auto-merge.yml` polls
   the checks rather than watching them, because the workflow is itself a check
   on the same PR and would otherwise wait forever on its own job). Minor
-  production bumps and npm majors arrive as a PR to read.
+  production bumps and npm majors arrive as a PR to read. TypeScript majors are
+  ignored while `typescript-eslint` rejects TS 7.0, instead of reopening the
+  same red PR every week.
 - **`ci.yml`** runs the full gate suite on every pull request, so a bump is
   proven before it reaches `main`. It triggers on `pull_request`, never
   `pull_request_target`, so a fork PR gets no secrets. Its `pages-dry-run` job
@@ -436,9 +438,9 @@ unless it is at least 60 hours old. Because `updatedAt` only advances when the
 refresh actually commits, an index that changes on every refresh runs every 72
 hours, and one that changes on none refreshes on consecutive ticks: a warm run
 fetches no READMEs, so that costs little and is what finds the next model. The
-bot's own snapshot commit is what keeps
-the schedule alive: GitHub disables scheduled workflows in a public repository
-after 60 days without repository activity.
+bot's own snapshot commit is what keeps the schedule alive: GitHub disables
+scheduled workflows in a public repository after 60 days without repository
+activity.
 
 A push that touches `src/`, `scripts/`, `tests/` or the pipeline runs the same
 gates, so a build that prerenders but does not serve is caught before it reaches
@@ -447,9 +449,11 @@ Pages.
 The pipeline being green says nothing about the deployed site. On 2026-10-20 the
 refresh succeeded every day for twelve days while the live site stayed frozen on
 an older snapshot, and no gate failed, because every gate watched git rather
-than the host. `verify-freshness` now fetches `/data/index.json` from the live
-site and fails when it is more than a day behind the committed snapshot, so a
-deploy that stops reaching the host is loud instead of silent.
+than the host. `verify-freshness` now checks out `main` after the refresh and
+fetches `/data/index.json` from the live site: any live timestamp older than the
+committed snapshot fails, while a newer one passes so an unchanged-data refresh
+can still deploy. A deploy that stops reaching the host is loud instead of
+silent.
 
 Nothing inside GitHub can notice a workflow that stops running altogether. A
 successful refresh therefore pings an external check on [healthchecks.io](https://healthchecks.io)
@@ -476,11 +480,11 @@ PR for one click rather than failing.
 
 **Nothing needs a human.** A failed crawl stops the run and leaves the last good
 snapshot serving, rather than publishing a half-built one. A rejected `git push`
-is reported and retried by the next run instead of failing the job. `updatedAt`
-alone does not count as a change, so a day with no new or edited repository skips
-the commit and the redeploy entirely. Two further jobs report a failed refresh and
-warn when the committed snapshot goes stale, so silence is never the failure
-signal.
+fails the job, so fresh data is never deployed without becoming the committed
+source of truth; the next run retries. `updatedAt` alone does not count as a
+change, so a refresh with no new or edited repository skips the commit but still
+redeploys the fresh timestamp. Two further jobs report a failed refresh and warn
+when the committed snapshot goes stale, so silence is never the failure signal.
 
 Every generated artefact is derived from the snapshot, including `llms.txt` and
 the JSON-LD `dateModified` on each model page, so nothing describing the data is

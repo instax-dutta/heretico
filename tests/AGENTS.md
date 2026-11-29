@@ -9,7 +9,9 @@ snapshot assembly, plus real-world model-card fixtures.
 
 - `fixtures/cards/` — verbatim Hugging Face model cards; do not edit them
 - `parse/`, `ingest/`, `naming.test.ts`, `query.test.ts`, `scoring.test.ts`,
-  `snapshot.test.ts`
+  `snapshot.test.ts`, `link-cache.test.ts`, `freshness.test.ts`,
+  `automation.test.ts` - the last two pin the refresh workflow's stale-data and
+  recurring-CI-failure regressions
 
 ## Local Contracts
 

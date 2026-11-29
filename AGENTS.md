@@ -114,8 +114,9 @@ ablation recipes, and ranks them by KL divergence and refusal rate.
   not be removed; `security.mjs` fails if it is.
 - Dependabot also auto-merges npm patch bumps and dev-only minor bumps after CI.
   A production minor and every npm major wait for a human, because a major can
-  change runtime behaviour without failing a build. The full decision table is
-  in `scripts/AGENTS.md`.
+  change runtime behaviour without failing a build. TypeScript majors are
+  ignored until `typescript-eslint` supports TS 7.x, because they fail the lint
+  gate deterministically. The full decision table is in `scripts/AGENTS.md`.
 - `GITHUB_TOKEN` cannot merge a pull request that edits `.github/workflows/`;
   the `workflows` scope is not grantable through `permissions:`. Action bumps
   therefore merge only when the optional `AUTOMERGE_TOKEN` secret (fine-grained

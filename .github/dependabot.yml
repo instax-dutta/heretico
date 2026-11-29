@@ -11,6 +11,12 @@ updates:
       time: "04:00"
       timezone: Etc/UTC
     open-pull-requests-limit: 5
+    # typescript-eslint (used by eslint-config-next) explicitly rejects TS 7.0,
+    # so this major fails Static checks every week and can never auto-merge.
+    # Keep patch/minor updates; remove this when typescript-eslint supports 7.x.
+    ignore:
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
     rebase-strategy: auto
     commit-message:
       prefix: deps

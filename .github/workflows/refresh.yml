@@ -172,15 +172,6 @@ jobs:
                "this run stops here and the site stays on the last good data."
           exit 1
 
-      # Always: a crawl that later trips a gate has still done the expensive part,
-      # and discarding it makes every retry start over against the rate limit.
-      - name: Save the crawl cache
-        if: always()
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: data/cache
-          key: heretic-cache-${{ github.run_id }}
-
       - name: Build snapshot
         run: npm run snapshot
 
@@ -199,6 +190,18 @@ jobs:
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: node scripts/verify/links.mjs
+
+      # Always: a crawl that later trips a gate has still done the expensive part,
+      # and discarding it makes every retry start over against the rate limit.
+      # This runs after the link gate on purpose: the gate refreshes links.json,
+      # and saving before it would persist the pre-gate answers and recheck the
+      # same expired ids on every run.
+      - name: Save the crawl cache
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: data/cache
+          key: heretic-cache-${{ github.run_id }}
 
       # This build is what gets served. GitHub Pages has no build step of its
       # own, so the artifact uploaded below is the live site.
@@ -255,9 +258,11 @@ jobs:
             git commit -m "Refresh Heretic snapshot"
             # A push can be rejected if the branch moved while this ran. The
             # concurrency group stops two refreshes racing, but a human commit
-            # still can. Report it instead of failing the whole run.
+            # still can. Fail: deploying data that is not the committed source
+            # of truth would make the next run start from older data.
             if ! git push; then
               echo "::error::Could not push the refreshed snapshot. The next run will retry."
+              exit 1
             fi
           fi
 
@@ -309,6 +314,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The refresh job pushes a new snapshot after this run starts. Checking
+          # out the trigger SHA would compare the old commit with the old live
+          # site and pass even when the new deploy failed.
+          ref: main
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -331,8 +341,9 @@ jobs:
       # twelve days while the live site stayed frozen, and nothing failed.
       - name: Is the live site serving the committed snapshot?
         run: |
-          node -e '
-            const fs = require("fs");
+          node --input-type=module -e '
+            import { isLiveFresh } from "./scripts/lib/freshness.mjs";
+            import fs from "node:fs";
             const site = "https://hdir.sdad.pro/data/index.json";
             const committed = JSON.parse(fs.readFileSync("data/snapshot.json", "utf8"));
             const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -349,7 +360,7 @@ jobs:
                   const lag =
                     (Date.parse(committed.updatedAt) - Date.parse(live.updatedAt)) / 86400000;
                   console.log(`committed ${committed.updatedAt} | live ${live.updatedAt} | ${lag.toFixed(2)} days behind`);
-                  if (lag <= 1) {
+                  if (isLiveFresh(committed.updatedAt, live.updatedAt)) {
                     console.log("Live site is in step with the committed snapshot.");
                     return;
                   }
@@ -359,7 +370,7 @@ jobs:
                 if (attempt < 4) await sleep(30000);
               }
               console.log(
-                "::error::The live site is more than a day behind the committed snapshot. " +
+                "::error::The live site is behind the committed snapshot. " +
                   "The pipeline is green, so this is the deploy not reaching GitHub Pages: " +
                   "check the Pages deployment and the custom domain."
               );
