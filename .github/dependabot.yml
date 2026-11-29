@@ -1,18 +1,18 @@
 version: 2
-# Keeps the site's dependencies and its pinned actions moving without anyone
-# watching. Solo repo: majors arrive as their own PR to be read, patches and
-# minors are grouped so there is one review, not twenty.
+# Quiet upkeep: at most one open pull request per ecosystem on a monthly check,
+# with safe updates grouped. Majors still arrive alone for npm; action majors
+# are grouped because CI runs the real Pages actions before the bot merges them.
 updates:
   - package-ecosystem: npm
     directory: "/"
     schedule:
-      interval: weekly
+      interval: monthly
       day: monday
       time: "04:00"
       timezone: Etc/UTC
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 1
     # typescript-eslint (used by eslint-config-next) explicitly rejects TS 7.0,
-    # so this major fails Static checks every week and can never auto-merge.
+    # so this major fails Static checks every month and can never auto-merge.
     # Keep patch/minor updates; remove this when typescript-eslint supports 7.x.
     ignore:
       - dependency-name: "typescript"
@@ -31,20 +31,16 @@ updates:
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
-      interval: weekly
+      interval: monthly
       day: monday
       time: "04:00"
       timezone: Etc/UTC
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 1
     rebase-strategy: auto
     commit-message:
       prefix: ci
     groups:
-      # Without `update-types` the group swallows majors too, and a grouped PR
-      # reports only its highest bump. One major in the group then makes the
-      # whole thing `semver-major`, which the auto-merge refuses - so the pinned
-      # SHAs would never refresh. Group the safe changes; let a major arrive on
-      # its own where a human reads it.
-      actions-patch-minor:
+      # Action bumps of any size may auto-merge after CI, and pages-dry-run
+      # exercises the Pages actions. One group means one PR and one email thread.
+      actions:
         patterns: ["*"]
-        update-types: ["minor", "patch"]

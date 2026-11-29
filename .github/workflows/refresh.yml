@@ -2,8 +2,8 @@ name: Refresh Heretic index
 
 on:
   schedule:
-    # A daily heartbeat, off-peak UTC. The refresh itself runs every 72 hours:
-    # cron cannot express that (`*/3` on day-of-month restarts at each month
+    # A daily heartbeat, off-peak UTC. The refresh itself runs every 48 hours:
+    # cron cannot express that (`*/2` on day-of-month restarts at each month
     # boundary), so the `cadence` job below decides whether this tick refreshes.
     # The daily tick is also what keeps the schedule alive, because GitHub
     # disables scheduled workflows in a public repository after 60 days without
@@ -28,15 +28,15 @@ on:
 permissions:
   contents: read
 
-# One refresh at a time. A slow run must not be cancelled mid-write, or the
-# snapshot is committed half-built.
+# One refresh at a time. New work cancels a stale in-flight run before it can
+# commit, so a slow crawl never races the fix that is replacing it.
 concurrency:
   group: refresh-index
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   # Cheap gate: a checkout and an age check. The refresh below costs a
-  # rate-limited crawl and a publish, so it runs every 72 hours rather than on
+  # rate-limited crawl and a publish, so it runs every 48 hours rather than on
   # every heartbeat. A push or a manual dispatch always refreshes, because those
   # exist to ship a fix now.
   cadence:
@@ -54,9 +54,9 @@ jobs:
             echo "Not a scheduled run: refreshing now."
             exit 0
           fi
-          # 60, not 72: the tick is only daily, so a run that started a minute
-          # after 03:17 would otherwise read 71.9 hours three days later and
-          # slip to the fourth day.
+          # 36, not 48: the tick is only daily, so a run that started a minute
+          # after 03:17 would otherwise read 47.9 hours two days later and
+          # slip to the third day.
           # updatedAt only advances when a refresh commits, so a stretch with no
           # data change keeps this due and refreshes daily. That is deliberate:
           # a warm refresh costs no README fetches and finds the new repo that
@@ -65,14 +65,14 @@ jobs:
             const fs = require("fs");
             const snap = JSON.parse(fs.readFileSync("data/snapshot.json", "utf8"));
             const ageH = (Date.now() - Date.parse(snap.updatedAt)) / 3600000;
-            const due = ageH >= 60;
+            const due = ageH >= 36;
             console.log(`snapshot updatedAt ${snap.updatedAt}: ${ageH.toFixed(1)}h old, due=${due}`);
             fs.appendFileSync(process.env.GITHUB_OUTPUT, `due=${due}\nage_h=${ageH.toFixed(1)}\n`);
           '
 
   refresh:
     needs: cadence
-    # A skipped refresh skips deploy with it, so a heartbeat under 60 hours
+    # A skipped refresh skips deploy with it, so a heartbeat under 36 hours
     # deploys nothing and leaves the last good snapshot serving.
     if: needs.cadence.outputs.due == 'true'
     runs-on: ubuntu-latest

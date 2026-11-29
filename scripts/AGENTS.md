@@ -36,9 +36,9 @@ Offline data pipeline and the runnable oracles behind `GATES.md`.
   origin id, reused for `LINK_TTL_MS` (7 days) by both the crawl and the link
   gate. That is what turns a full sweep of ~9k ids on every run into a rotating
   slice; the full sweep is what exhausted the Hub limit and made 429s look like
-  404s. A 7-day TTL over a 72-hour refresh means each id is rechecked roughly
-  every third run. The workflow saves this cache after the link gate, not before,
-  so the gate's refreshed answers survive into the next run.
+  404s. A 7-day TTL over a 48-hour refresh means each id is rechecked roughly
+  every third or fourth run. The workflow saves this cache after the link gate,
+  not before, so the gate's refreshed answers survive into the next run.
 - `lib/freshness.mjs` — `isLiveFresh`, the exact committed-vs-live timestamp
   comparison used by `verify-freshness`; a live snapshot even one minute behind
   fails, while a newer live snapshot from an unchanged-data refresh passes.
@@ -58,9 +58,11 @@ Offline data pipeline and the runnable oracles behind `GATES.md`.
   pages actions (the precondition for auto-merging action majors), dependabot
   configured, CSP present, no `next/link` in source, no tracked secrets, shipped
   deps free of high advisories.
-- `../.github/dependabot.yml` — weekly npm + actions updates, grouped so a
-  week is one review rather than twenty. Groups are `minor`/`patch` only, so a
-  single major cannot poison a whole group into `semver-major`.
+- `../.github/dependabot.yml` — monthly npm + actions updates, at most one open
+  PR per ecosystem. npm groups only minor/patch updates so a major cannot poison
+  a safe group; action majors are grouped because CI runs the Pages actions and
+  the auto-merge policy allows them after CI. TypeScript majors are ignored
+  until `typescript-eslint` supports 7.x.
 - `../.github/workflows/ci.yml` — the full gate suite on every pull request,
   plus `pages-dry-run`, which builds the export and runs
   `configure-pages` / `upload-pages-artifact` without deploying. That job is
@@ -77,7 +79,7 @@ Offline data pipeline and the runnable oracles behind `GATES.md`.
 - `../.github/workflows/refresh.yml` — the only path that publishes. A daily
   03:17 UTC heartbeat, on demand, and on any push to `main` touching the
   pipeline; the `cadence` job skips the refresh while the committed snapshot is
-  under 60 hours old, because cron cannot express 72 hours and `*/3` on
+  under 36 hours old, because cron cannot express 48 hours and `*/2` on
   day-of-month restarts at every month boundary. It
   crawls, rebuilds the snapshot, runs the gates, checks HF links, builds,
   prunes, uploads `out/` to Pages, commits the new snapshot, deploys, checks
@@ -92,11 +94,11 @@ Offline data pipeline and the runnable oracles behind `GATES.md`.
   combined action only saves on success and a pre-gate save would lose the
   gate's refreshed `links.json`: a failed gate used to discard the whole crawl,
   and a pre-gate save made every run recheck the same expired ids.
-  `concurrency: refresh-index` with `cancel-in-progress: false` keeps two
-  refreshes from racing; a human push can still land mid-run, which makes the
-  snapshot push fail rather than deploying uncommitted data. The HF preflight
-  fails only on 401/403; 429 and 5xx are retried and then tolerated, because
-  throttling is not rejection.
+  `concurrency: refresh-index` with `cancel-in-progress: true` keeps two
+  refreshes from racing and cancels a stale crawl when new work lands; a human
+  push can still land mid-run, which makes the snapshot push fail rather than
+  deploying uncommitted data. The HF preflight fails only on 401/403; 429 and
+  5xx are retried and then tolerated, because throttling is not rejection.
   A run that deploys and verifies fresh pings `HEARTBEAT_URL` (healthchecks.io);
   that external check is the only thing that notices the pipeline stopping
   altogether, because a dropped schedule, a disabled workflow, or an account

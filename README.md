@@ -17,7 +17,7 @@ Ships as a static export to GitHub Pages (free tier, public repository);
 At the time of the committed snapshot: **9,863 repositories indexed, 7,333 verified, 1,178 canonical upstream models, 1,104 measured ablation recipes (955 verified, 149 unverified), 1,358 direct Heretic conversions**, across 91.0M downloads. 718 of the 1,178 base models have no verified conversion and therefore show no best version.
 <!-- counts:end -->
 
-The index refreshes itself every 72 hours; see [Freshness](#freshness).
+The index refreshes itself every 48 hours; see [Freshness](#freshness).
 
 Those counts are not the interesting ones. Most repositories collapse into far
 fewer base models, because one ablation is frequently published as a safetensors
@@ -372,14 +372,15 @@ card.
 Nothing here needs a person on a good day, and the parts that could fail
 silently are wired to say so.
 
-- **Dependabot** watches npm and the pinned actions weekly. Patch bumps, minor
+- **Dependabot** watches npm and the pinned actions monthly, with at most one
+  open PR per ecosystem. Patch bumps, minor
   bumps of dev-only tooling, and action bumps of **any** size are auto-merged
   **only after CI passes on that exact PR** (`dependabot-auto-merge.yml` polls
   the checks rather than watching them, because the workflow is itself a check
   on the same PR and would otherwise wait forever on its own job). Minor
   production bumps and npm majors arrive as a PR to read. TypeScript majors are
   ignored while `typescript-eslint` rejects TS 7.0, instead of reopening the
-  same red PR every week.
+  same red PR every month.
 - **`ci.yml`** runs the full gate suite on every pull request, so a bump is
   proven before it reaches `main`. It triggers on `pull_request`, never
   `pull_request_target`, so a fork PR gets no secrets. Its `pages-dry-run` job
@@ -420,7 +421,7 @@ silently are wired to say so.
 
 ## Freshness
 
-`.github/workflows/refresh.yml` refreshes every 72 hours (and on demand, and on
+`.github/workflows/refresh.yml` refreshes every 48 hours (and on demand, and on
 any push touching the pipeline):
 
 1. restore `data/cache/` via `actions/cache`,
@@ -432,10 +433,10 @@ any push touching the pipeline):
 7. publish `out/` to GitHub Pages.
 
 The schedule itself is a daily 03:17 UTC tick, because cron cannot express "every
-72 hours" (`*/3` on day-of-month restarts at every month boundary). The cheap
+48 hours" (`*/2` on day-of-month restarts at every month boundary). The cheap
 `cadence` job reads `updatedAt` from the committed snapshot and skips the refresh
-unless it is at least 60 hours old. Because `updatedAt` only advances when the
-refresh actually commits, an index that changes on every refresh runs every 72
+unless it is at least 36 hours old. Because `updatedAt` only advances when the
+refresh actually commits, an index that changes on every refresh runs every 48
 hours, and one that changes on none refreshes on consecutive ticks: a warm run
 fetches no READMEs, so that costs little and is what finds the next model. The
 bot's own snapshot commit is what keeps the schedule alive: GitHub disables

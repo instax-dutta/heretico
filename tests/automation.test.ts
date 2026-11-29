@@ -10,6 +10,14 @@ function step(job: string, name: string) {
 }
 
 describe("refresh workflow regressions", () => {
+  it("refreshes every 48 hours off the daily heartbeat", () => {
+    expect(refresh.jobs.cadence.steps[1].run).toContain("ageH >= 36");
+  });
+
+  it("cancels a stale in-flight refresh when new work lands", () => {
+    expect(refresh.concurrency["cancel-in-progress"]).toBe(true);
+  });
+
   it("checks freshness against main after the refresh has pushed its snapshot", () => {
     const checkout = refresh.jobs["verify-freshness"].steps.find(
       (candidate: { uses?: string }) => candidate.uses?.startsWith("actions/checkout@"),
@@ -29,6 +37,21 @@ describe("refresh workflow regressions", () => {
     );
     const links = steps.findIndex((candidate) => candidate.name === "Check HF links");
     expect(save).toBeGreaterThan(links);
+  });
+
+  it("checks Dependabot monthly and caps each ecosystem at one open PR", () => {
+    const npm = dependabot.updates.find(
+      (update: { "package-ecosystem"?: string }) => update["package-ecosystem"] === "npm",
+    );
+    const actions = dependabot.updates.find(
+      (update: { "package-ecosystem"?: string }) => update["package-ecosystem"] === "github-actions",
+    );
+    expect(npm.schedule.interval).toBe("monthly");
+    expect(actions.schedule.interval).toBe("monthly");
+    expect(npm["open-pull-requests-limit"]).toBe(1);
+    expect(actions["open-pull-requests-limit"]).toBe(1);
+    expect(actions.groups.actions.patterns).toEqual(["*"]);
+    expect(actions.groups.actions["update-types"]).toBeUndefined();
   });
 
   it("stops proposing the TypeScript major that typescript-eslint rejects", () => {

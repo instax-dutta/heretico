@@ -108,7 +108,7 @@ ablation recipes, and ranks them by KL divergence and refusal rate.
   that are no longer published.
 - Actions are pinned to 40-character commit SHAs, never tags: the workflow
   holds `contents: write` and `pages: write`, so a moved tag would run
-  attacker code with push rights. Dependabot moves the pins weekly, and action
+  attacker code with push rights. Dependabot moves the pins monthly, and action
   bumps of any size auto-merge once CI is green — sound only because
   `ci.yml`'s `pages-dry-run` job actually runs the pages actions. That job must
   not be removed; `security.mjs` fails if it is.
@@ -144,12 +144,12 @@ ablation recipes, and ranks them by KL divergence and refusal rate.
 - Three workflow files in `.github/workflows/`, plus Dependabot's hosted updater:
   - `refresh.yml` — the only path that publishes: cadence gate, crawl,
     snapshot, gates, build, prune, Pages upload, commit, deploy, live-freshness
-    check. Refreshes every 72 hours off a daily 03:17 UTC heartbeat, on demand,
+    check. Refreshes every 48 hours off a daily 03:17 UTC heartbeat, on demand,
     and on any push to `main` touching the pipeline; the `cadence` job skips the
-    refresh while the committed snapshot is under 60 hours old.
+    refresh while the committed snapshot is under 36 hours old.
   - `ci.yml` — the same gates plus `pages-dry-run` on every pull request.
   - `dependabot-auto-merge.yml` — merges dependency bumps once CI is green.
-  - Dependabot's own updater — weekly, Monday.
+  - Dependabot's own updater — monthly, Monday.
 - A failed refresh opens a labelled `refresh-failure` issue and the next green
   run closes it. An open issue therefore means "broken right now". The repair
   list is in `scripts/AGENTS.md`, not here.
@@ -158,6 +158,11 @@ ablation recipes, and ranks them by KL divergence and refusal rate.
   click), and `HEARTBEAT_URL` (optional healthchecks.io ping URL; without it the
   heartbeat step is skipped and nothing outside GitHub notices a pipeline that
   stops running).
+- Dependabot runs monthly with at most one open PR per ecosystem. Its PRs and
+  workflow-run emails are GitHub notifications, not something `dependabot.yml`
+  can disable: use the repository's **Watch → Custom** setting to turn off Pull
+  requests, and **Settings → Notifications → Actions → Email → Ignore** to stop
+  workflow-run mail while keeping issue and security-alert email.
 - Deployed to GitHub Pages at `hdir.sdad.pro`. The domain is written once, in
   `src/lib/site.ts`; nothing else hardcodes it.
 
