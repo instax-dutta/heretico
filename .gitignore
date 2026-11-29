@@ -55,3 +55,7 @@ next-env.d.ts
 
 # generated browser copy of the snapshot
 /public/data/
+
+# local design workflow artifacts
+/.impeccable/
+/.superpowers/
