@@ -15,8 +15,11 @@ snapshot assembly, plus real-world model-card fixtures.
 - `navigation.test.ts` — active shell-navigation matching and path boundaries
 - `metric-trace.test.ts` — bounded KL/refusal/score bar domains, non-finite and
   extreme values, invalid values, and unavailable states
-- `recipe-table.test.ts` — two-decimal score evidence and matching desktop/mobile
-  reading order
+- `recipe-table.test.ts` — two-decimal score evidence, unavailable unranked scores,
+  and matching desktop/mobile reading order
+- `explorer-ui.test.ts` — native advanced filters, live result summaries,
+  pagination states, explorer copy, score traces, mobile model evidence and
+  responsive explorer layout contracts
 - `accessibility.test.ts` — shell scroll offset, control contrast, focus outlines,
   glossary contrast/focus, nested landmark semantics, and provenance-badge wording
 

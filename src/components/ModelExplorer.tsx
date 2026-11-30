@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { MagnifyingGlass } from "@phosphor-icons/react";
 import { SIZE_CLASSES } from "@/lib/naming";
 import {
   formatCompact,
@@ -12,11 +13,22 @@ import {
 } from "@/lib/format";
 import type { ClientIndex } from "@/lib/query";
 import type { Origin } from "@/lib/types";
+import { FilterBar } from "./FilterBar";
+import { Pagination } from "./Pagination";
+import { ResultSummary } from "./ResultSummary";
 import { Badge, ScorePill } from "./ui";
 
 type SortKey = "score" | "name" | "params" | "downloads";
 
 const PER_PAGE = 50;
+
+function ModelScore({ origin }: { origin: Origin }) {
+  return origin.bestScore !== null ? (
+    <ScorePill score={origin.bestScore} />
+  ) : (
+    <Badge tone="warn">unmeasured</Badge>
+  );
+}
 
 export function ModelExplorer({
   initialOrigins,
@@ -42,12 +54,18 @@ export function ModelExplorer({
     setQ(params.get("q") ?? "");
     setFamily(params.get("family") ?? "");
     setSize(params.get("size") ?? "");
+    let cancelled = false;
     fetch("/data/index.json")
       .then((response) => response.json() as Promise<ClientIndex>)
-      .then((index) => setOrigins(index.origins))
+      .then((index) => {
+        if (!cancelled) setOrigins(index.origins);
+      })
       .catch(() => {
         /* keep the prerendered list */
       });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const source = origins ?? initialOrigins;
@@ -81,180 +99,224 @@ export function ModelExplorer({
   const pageCount = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
   const current = Math.min(page, pageCount);
   const visible = filtered.slice((current - 1) * PER_PAGE, current * PER_PAGE);
+  const resetDisabled = q === "" && family === "" && size === "" && !rankedOnly && sort === "score" && page === 1;
+
+  function reset() {
+    setQ("");
+    setFamily("");
+    setSize("");
+    setRankedOnly(false);
+    setSort("score");
+    setPage(1);
+  }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="grid gap-2 rounded-lg border p-3 sm:grid-cols-2 lg:grid-cols-4 border-zinc-800 bg-zinc-950">
-        <label className="flex flex-col gap-1 text-xs text-zinc-500 lg:col-span-2">
-          Search model
+    <div className="explorer">
+      <FilterBar
+        primary={
+          <>
+            <label className="filter-field filter-field--search">
+              Search model
+              <input
+                type="search"
+                autoComplete="off"
+                value={q}
+                onChange={(event) => {
+                  setQ(event.target.value);
+                  setPage(1);
+                }}
+                placeholder="The original model, e.g. Qwen3-4B"
+                className="field"
+              />
+            </label>
+
+            <label className="filter-field">
+              Family
+              <select
+                value={family}
+                onChange={(event) => {
+                  setFamily(event.target.value);
+                  setPage(1);
+                }}
+                className="field"
+              >
+                <option value="">All families</option>
+                {families.map((entry) => (
+                  <option key={entry.slug} value={entry.slug}>
+                    {entry.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="filter-field">
+              Parameters
+              <select
+                value={size}
+                onChange={(event) => {
+                  setSize(event.target.value);
+                  setPage(1);
+                }}
+                className="field"
+              >
+                <option value="">Any size</option>
+                {SIZE_CLASSES.filter((entry) => entry.key !== "unknown").map((entry) => (
+                  <option key={entry.key} value={entry.key}>
+                    {entry.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="filter-field">
+              Sort
+              <select
+                value={sort}
+                onChange={(event) => {
+                  setSort(event.target.value as SortKey);
+                  setPage(1);
+                }}
+                className="field"
+              >
+                <option value="score">Best score</option>
+                <option value="name">Name</option>
+                <option value="params">Parameters</option>
+                <option value="downloads">Downloads</option>
+              </select>
+            </label>
+          </>
+        }
+        advanced={
+          <label className="filter-checkbox">
             <input
-              type="search"
-              value={q}
+              type="checkbox"
+              checked={rankedOnly}
               onChange={(event) => {
-                setQ(event.target.value);
+                setRankedOnly(event.target.checked);
                 setPage(1);
               }}
-              placeholder="The original model, e.g. Qwen3-4B"
-              className="w-full rounded border px-2 py-1.5 border-zinc-700 bg-zinc-900 text-zinc-100"
             />
+            Measured versions only
           </label>
-        <label className="flex flex-col gap-1 text-xs text-zinc-500">
-          Family
-          <select
-            value={family}
-            onChange={(event) => {
-              setFamily(event.target.value);
-              setPage(1);
-            }}
-            className="rounded border px-2 py-1.5 border-zinc-700 bg-zinc-900 text-zinc-100"
-          >
-            <option value="">All families</option>
-            {families.map((entry) => (
-              <option key={entry.slug} value={entry.slug}>
-                {entry.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-zinc-500">
-          Parameters
-          <select
-            value={size}
-            onChange={(event) => {
-              setSize(event.target.value);
-              setPage(1);
-            }}
-            className="rounded border px-2 py-1.5 border-zinc-700 bg-zinc-900 text-zinc-100"
-          >
-            <option value="">Any size</option>
-            {SIZE_CLASSES.filter((entry) => entry.key !== "unknown").map((entry) => (
-              <option key={entry.key} value={entry.key}>
-                {entry.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex items-center gap-2 text-zinc-400">
-          <input
-            type="checkbox"
-            checked={rankedOnly}
-            onChange={(event) => {
-              setRankedOnly(event.target.checked);
-              setPage(1);
-            }}
-          />
-          Measured versions only
-        </label>
-        <label className="flex items-center gap-2 text-xs text-zinc-500">
-          Sort
-          <select
-            value={sort}
-            onChange={(event) => {
-              setSort(event.target.value as SortKey);
-              setPage(1);
-            }}
-            className="rounded border px-2 py-1 border-zinc-700 bg-zinc-900"
-          >
-            <option value="score">Best score</option>
-            <option value="name">Name</option>
-            <option value="params">Parameters</option>
-            <option value="downloads">Downloads</option>
-          </select>
-        </label>
-      </div>
+        }
+      />
 
-      <p className="text-xs text-zinc-500">
-        {filtered.length.toLocaleString("en-US")} models
-        {origins === null ? " (loading full index…)" : ""} of {total.toLocaleString("en-US")} with
-                a Heretic conversion. Search by the <strong className="font-medium text-zinc-400">original</strong>{" "}
-                model name &mdash; every uncensored version of it is already grouped here.
-      </p>
+      <ResultSummary
+        count={filtered.length}
+        singular="model"
+        plural="models"
+        total={total}
+        totalLabel="with a Heretic conversion"
+        loading={origins === null}
+        onReset={reset}
+        resetDisabled={resetDisabled}
+      />
 
-      <div className="overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-950">
-        <table className="w-full min-w-[720px] border-collapse text-sm">
-          <thead>
-            <tr className="border-b text-left text-xs uppercase tracking-wide text-zinc-500 border-zinc-800">
-              <th className="px-4 py-2 font-medium">Model</th>
-              <th className="py-2 pr-3 font-medium">Family</th>
-              <th className="py-2 pr-3 text-right font-medium">Params</th>
-              <th className="py-2 pr-3 text-right font-medium">Best score</th>
-              <th className="py-2 pr-3 text-right font-medium">KL</th>
-              <th className="py-2 pr-3 text-right font-medium">Refusals</th>
-              <th className="py-2 pr-3 text-right font-medium">Versions</th>
-              <th className="py-2 pr-3 text-right font-medium">Downloads</th>
-            </tr>
-          </thead>
-          <tbody>
-            {visible.map((origin) => (
-              <tr
-                key={origin.id}
-                className="border-b last:border-0 border-zinc-900"
-              >
-                <td className="max-w-[280px] px-4 py-2">
-                  <a href={originHref(origin.id)} className="font-medium hover:underline">
-                    {origin.displayName}
-                  </a>
-                  <div className="text-xs text-zinc-500">{origin.owner}</div>
-                </td>
-                <td className="py-2 pr-3">
-                  <a className="hover:underline" href={familyHref(origin.familySlug)}>
-                    {origin.family}
-                  </a>
-                </td>
-                <td className="py-2 pr-3 text-right tabular-nums">
-                  {formatParams(origin.paramsB, origin.paramsActiveB, origin.moe)}
-                </td>
-                <td className="py-2 pr-3 text-right">
-                  {origin.bestScore !== null ? (
-                    <ScorePill score={origin.bestScore} />
-                  ) : (
-                    <Badge tone="warn">unmeasured</Badge>
-                  )}
-                </td>
-                <td className="py-2 pr-3 text-right tabular-nums">{formatKl(origin.bestKl)}</td>
-                <td className="py-2 pr-3 text-right tabular-nums">
-                  {formatPercent(origin.bestRefusalRate, 0)}
-                </td>
-                <td className="py-2 pr-3 text-right tabular-nums">{origin.recipeCount}</td>
-                <td className="py-2 pr-3 tabular-nums text-zinc-400">
-                  {formatCompact(origin.downloadsAllTime)}
-                </td>
-              </tr>
-            ))}
-            {visible.length === 0 ? (
-              <tr>
-                <td colSpan={8} className="px-4 py-10 text-center text-zinc-500">
-                  No model matches that search yet. Try the original model&apos;s name without
-                  suffixes (for example <code>Qwen3-4B</code>), or clear the filters.
-                </td>
-              </tr>
-            ) : null}
-          </tbody>
-        </table>
-      </div>
+      <section className="explorer-results" aria-label="Model results" aria-busy={origins === null}>
+        {visible.length > 0 ? (
+          <>
+            <div className="model-desktop table-shell">
+              <table className="model-table">
+                <caption className="sr-only">Canonical models with Heretic conversions</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Model</th>
+                    <th scope="col">Family</th>
+                    <th scope="col" className="model-number">Params</th>
+                    <th scope="col" className="model-number">Best score</th>
+                    <th scope="col" className="model-number">KL</th>
+                    <th scope="col" className="model-number">Refusals</th>
+                    <th scope="col" className="model-number">Versions</th>
+                    <th scope="col" className="model-number">Downloads</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visible.map((origin) => (
+                    <tr key={origin.id}>
+                      <td>
+                        <a href={originHref(origin.id)} title={origin.id}>
+                          {origin.displayName}
+                        </a>
+                        <span className="model-secondary">{origin.id}</span>
+                      </td>
+                      <td>
+                        <a href={familyHref(origin.familySlug)}>{origin.family}</a>
+                      </td>
+                      <td className="model-number">
+                        {formatParams(origin.paramsB, origin.paramsActiveB, origin.moe)}
+                      </td>
+                      <td className="model-number">
+                        <ModelScore origin={origin} />
+                      </td>
+                      <td className="model-number">{formatKl(origin.bestKl)}</td>
+                      <td className="model-number">{formatPercent(origin.bestRefusalRate, 0)}</td>
+                      <td className="model-number">{origin.recipeCount}</td>
+                      <td className="model-number model-secondary">
+                        {formatCompact(origin.downloadsAllTime)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <ol className="model-results" aria-label="Models">
+              {visible.map((origin) => (
+                <li className="model-result" key={origin.id}>
+                  <div className="model-result__top">
+                    <div className="model-result__identity">
+                      <a href={originHref(origin.id)}>{origin.displayName}</a>
+                      <span className="model-result__id">{origin.id}</span>
+                      <a className="model-result__family" href={familyHref(origin.familySlug)}>
+                        {origin.family}
+                      </a>
+                    </div>
+                    <div className="model-result__score">
+                      <span>Best score</span>
+                      <ModelScore origin={origin} />
+                    </div>
+                  </div>
+
+                  <dl className="model-result__metrics">
+                    <div>
+                      <dt>Params</dt>
+                      <dd>{formatParams(origin.paramsB, origin.paramsActiveB, origin.moe)}</dd>
+                    </div>
+                    <div>
+                      <dt>KL</dt>
+                      <dd>{formatKl(origin.bestKl)}</dd>
+                    </div>
+                    <div>
+                      <dt>Refusals</dt>
+                      <dd>{formatPercent(origin.bestRefusalRate, 0)}</dd>
+                    </div>
+                    <div>
+                      <dt>Versions</dt>
+                      <dd>{origin.recipeCount}</dd>
+                    </div>
+                    <div>
+                      <dt>Downloads</dt>
+                      <dd>{formatCompact(origin.downloadsAllTime)}</dd>
+                    </div>
+                  </dl>
+                </li>
+              ))}
+            </ol>
+          </>
+        ) : (
+          <div className="empty-state">
+            <MagnifyingGlass size={28} weight="duotone" aria-hidden="true" />
+            <h2>No model matches that search.</h2>
+            <p>Try the original name without suffixes such as Uncensored, Heretic, GGUF or Instruct.</p>
+            <button type="button" className="button-secondary" onClick={reset}>
+              Reset filters
+            </button>
+          </div>
+        )}
+      </section>
 
       {pageCount > 1 ? (
-        <div className="flex items-center justify-between text-sm">
-          <button
-            type="button"
-            disabled={current <= 1}
-            onClick={() => setPage(current - 1)}
-            className="rounded border px-3 py-1 disabled:opacity-40 border-zinc-700"
-          >
-            Previous
-          </button>
-          <span className="text-xs text-zinc-500">
-            Page {current} of {pageCount}
-          </span>
-          <button
-            type="button"
-            disabled={current >= pageCount}
-            onClick={() => setPage(current + 1)}
-            className="rounded border px-3 py-1 disabled:opacity-40 border-zinc-700"
-          >
-            Next
-          </button>
-        </div>
+        <Pagination page={current} pageCount={pageCount} onPageChange={setPage} />
       ) : null}
     </div>
   );

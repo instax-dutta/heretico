@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
+import { BookOpen } from "@phosphor-icons/react/ssr";
 import { Glossary } from "@/components/Glossary";
 import { ModelExplorer } from "@/components/ModelExplorer";
 import { getSnapshot } from "@/lib/dataset";
 
 export const metadata: Metadata = {
-  title: "Models",
+  title: "Find a model",
   description:
-    "Every base model with a Heretic conversion, resolved to its canonical Hugging Face origin and showing the best-ranked abliteration for each.",
+    "Search the original model you already run. Every Heretic conversion and derivative is grouped under that canonical model.",
   alternates: { canonical: "/models/" },
 };
 
@@ -17,23 +18,30 @@ export default function ModelsPage() {
   );
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Models</h1>
-        <p className="max-w-3xl text-zinc-400">
-          Search for the model you already run. Every Heretic conversion, GGUF quant and
-          derivative that descends from it is grouped under the same canonical model, so one
-          search finds every version of it.
+    <div className="explorer-page">
+      <header className="page-header">
+        <p className="eyebrow">Models</p>
+        <h1>Find a model</h1>
+        <p>
+          Search the original model you already run. Every Heretic conversion and derivative is
+          grouped under that canonical model.
         </p>
+        <p className="page-header__helper">Search Qwen3-4B, not Qwen3-4B-Uncensored-Heretic.</p>
+        <a className="page-header__link" href="#glossary">
+          <BookOpen size={15} weight="bold" aria-hidden="true" />
+          How to read these results
+        </a>
       </header>
-
-      <Glossary title="What the columns mean" />
 
       <ModelExplorer
         initialOrigins={origins.slice(0, 100)}
         families={snapshot.families.map((family) => ({ slug: family.slug, label: family.label }))}
         total={origins.length}
       />
+
+      <div id="glossary" className="explorer-glossary">
+        <Glossary title="Column and evidence glossary" />
+      </div>
     </div>
   );
 }

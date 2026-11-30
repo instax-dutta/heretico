@@ -1,10 +1,11 @@
 import { formatKl, formatPercent, formatScore } from "@/lib/format";
 import { klTracePercent, refusalTracePercent, scoreTracePercent } from "@/lib/metric-trace";
 
-type MetricTraceProps =
+type MetricTraceProps = { compact?: boolean } & (
   | { metric: "kl"; value: number | null }
   | { metric: "refusals"; value: number | null; total: number | null }
-  | { metric: "score"; value: number | null };
+  | { metric: "score"; value: number | null }
+);
 
 export function MetricTrace(props: MetricTraceProps) {
   let label: string;
@@ -36,12 +37,15 @@ export function MetricTrace(props: MetricTraceProps) {
   const unavailable = percent === null;
 
   return (
-    <div className={`metric metric--${props.metric}`} data-unavailable={unavailable || undefined}>
+    <div
+      className={`metric metric--${props.metric}${props.compact ? " metric--compact" : ""}`}
+      data-unavailable={unavailable || undefined}
+    >
       <div className="metric__heading">
         <span className="metric__label">{label}</span>
         <strong className="metric__value">{display}</strong>
       </div>
-      <p className="metric__direction">{direction}</p>
+      {props.compact ? null : <p className="metric__direction">{direction}</p>}
       <div
         className="metric__track"
         role="img"

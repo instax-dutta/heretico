@@ -14,9 +14,14 @@ Shared UI: application shell, tables, badges and the two interactive explorers
 - `ui.tsx` — primitives (Card, Stat, Badge, ScorePill, VerificationBadge,
   Breadcrumbs, MetricLegend, HubLink)
 - `RecipeTable.tsx` — responsive ranked table and mobile result rows, safe in
-  server and client trees; `compact` keeps the home table to its seven evidence columns
+  server and client trees; `compact` keeps the home table to its seven evidence columns,
+  and `showScoreBars` adds compact real-score traces for the leaderboard
 - `MetricTrace.tsx` — server-safe KL, refusal and score bars with explicit
-  unavailable states; measurement math stays in `lib/metric-trace.ts`
+  unavailable states; `compact` keeps table traces to a value and bar, and
+  measurement math stays in `lib/metric-trace.ts`
+- `FilterBar.tsx` — shared primary filter row and native advanced-filter disclosure
+- `Pagination.tsx` — shared labelled previous/next controls with disabled states
+- `ResultSummary.tsx` — live result count, loading state and reset action
 - `FeaturedModel.tsx` — real top-verified model passport with provenance labels
   and safe source links
 - `QuickPaths.tsx` — the home page's three divided discovery links
@@ -32,9 +37,16 @@ Shared UI: application shell, tables, badges and the two interactive explorers
   then fetch `/data/index.json` (written by `scripts/sync-public.ts`) and replace
   it with the full result set. A failed fetch keeps the prerendered page.
 - URL state is written with `history.replaceState`; do not use `useSearchParams`
-  (it forces a Suspense boundary that static export does not need).
+  (it forces a Suspense boundary that static export does not need). The leaderboard
+  writes every query change; the model explorer keeps its existing read-only URL
+  behavior for `q`, `family` and `size`.
+- Explorer primary controls stay visible; secondary controls use native
+  `<details>/<summary>`. Result counts and loading text use `aria-live="polite"`,
+  empty states include recovery copy and reset, and pagination labels its direction.
 - Every full-dataset table is paged. The model index has ~1k origins and a row is
-  ~8 elements; rendering them all costs thousands of DOM nodes on a phone.
+  ~8 elements; rendering them all costs thousands of DOM nodes on a phone. Its
+  mobile rows retain name, family, params, score/availability, KL, refusals,
+  versions and downloads without page-level horizontal scrolling.
 - Components never compute scores themselves; use `lib/scoring` and `lib/query`.
 - **Link with `<a href>`, not `next/link`.** The export prunes the App
   Router's RSC payloads; a `<Link>` would prefetch files that no longer
@@ -69,6 +81,8 @@ Shared UI: application shell, tables, badges and the two interactive explorers
   an inset `:focus-visible` outline on their summary control.
 - Filter rows wrap by content, not by a fixed grid: checkboxes use
   `whitespace-nowrap` so a label never breaks across two lines at 390px.
+- Redesigned explorers use semantic token classes, not legacy zinc utilities.
+  Recipe score traces preserve two decimals and finite/unavailable behavior.
 
 ## Work Guidance
 

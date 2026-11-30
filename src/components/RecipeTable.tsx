@@ -7,6 +7,7 @@ import {
 } from "@/lib/format";
 import type { LeaderboardRow } from "@/lib/query";
 import type { Recipe } from "@/lib/types";
+import { MetricTrace } from "./MetricTrace";
 import { Badge, HubLink, ScorePill, VerificationBadge } from "./ui";
 
 function EvidenceLabels({ recipe }: { recipe: Recipe }) {
@@ -52,17 +53,27 @@ function RefusalValue({ recipe }: { recipe: Recipe }) {
   );
 }
 
+function ScoreValue({ score, showScoreBars }: { score: number; showScoreBars: boolean }) {
+  return showScoreBars && Number.isFinite(score) && score > 0 ? (
+    <MetricTrace metric="score" value={score} compact />
+  ) : (
+    <ScorePill score={score} />
+  );
+}
+
 export function RecipeTable({
   rows,
   showRank = true,
   showOrigin = true,
   compact = false,
+  showScoreBars = false,
   emptyLabel = "Nothing matches these filters yet.",
 }: {
   rows: LeaderboardRow[];
   showRank?: boolean;
   showOrigin?: boolean;
   compact?: boolean;
+  showScoreBars?: boolean;
   emptyLabel?: string;
 }) {
   if (rows.length === 0) {
@@ -71,7 +82,7 @@ export function RecipeTable({
 
   return (
     <>
-      <div className="recipe-desktop">
+      <div className={`recipe-desktop${showScoreBars ? " recipe-desktop--explorer" : ""}`}>
         <table className="recipe-table">
           <caption className="sr-only">Ranked Heretic conversions</caption>
           <thead>
@@ -141,8 +152,8 @@ export function RecipeTable({
                       <span className="recipe-secondary">{origin.owner}</span>
                     </td>
                   ) : null}
-                  <td className="recipe-number">
-                    <ScorePill score={recipe.score} />
+                  <td className={`recipe-number${showScoreBars ? " recipe-score-cell" : ""}`}>
+                    <ScoreValue score={recipe.score} showScoreBars={showScoreBars} />
                   </td>
                   <td className="recipe-number">
                     {formatParams(origin.paramsB, origin.paramsActiveB, origin.moe)}
@@ -174,7 +185,10 @@ export function RecipeTable({
         </table>
       </div>
 
-      <ol className="recipe-results" aria-label="Ranked Heretic conversions">
+      <ol
+        className={`recipe-results${showScoreBars ? " recipe-results--explorer" : ""}`}
+        aria-label="Ranked Heretic conversions"
+      >
         {rows.map((row) => {
           const { recipe, origin } = row;
           const modelName = showOrigin ? origin.displayName : recipe.bestRepoId;
@@ -198,7 +212,7 @@ export function RecipeTable({
                 </div>
                 <div className="recipe-result__score">
                   <span>Score</span>
-                  <ScorePill score={recipe.score} />
+                  <ScoreValue score={recipe.score} showScoreBars={showScoreBars} />
                 </div>
               </div>
 

@@ -1,0 +1,205 @@
+import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import LeaderboardPage from "@/app/leaderboard/page";
+import ModelsPage from "@/app/models/page";
+import { FilterBar } from "@/components/FilterBar";
+import { LeaderboardExplorer } from "@/components/LeaderboardExplorer";
+import { ModelExplorer } from "@/components/ModelExplorer";
+import { Pagination } from "@/components/Pagination";
+import { ResultSummary } from "@/components/ResultSummary";
+import { getTopRows } from "@/lib/dataset";
+import type { Origin } from "@/lib/types";
+
+const css = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
+
+function model(overrides: Partial<Origin> = {}): Origin {
+  return {
+    id: "Qwen/Qwen3-4B",
+    owner: "Qwen",
+    name: "Qwen3-4B",
+    displayName: "Qwen3-4B",
+    family: "Qwen 3",
+    familySlug: "qwen-3",
+    paramsB: 4,
+    paramsActiveB: null,
+    sizeClass: "4-9b",
+    moe: false,
+    recipeCount: 3,
+    rankedCount: 2,
+    bestRecipeId: "qwen/recipe",
+    bestScore: 99.99,
+    bestKl: 0.01,
+    bestRefusalRate: 0.1,
+    verifiedRepoCount: 1,
+    downloadsAllTime: 1234,
+    downloads30d: 12,
+    lastModified: "2026-01-01T00:00:00.000Z",
+    linkStatus: "ok",
+    ...overrides,
+  };
+}
+
+function expectOrder(markup: string, markers: string[]) {
+  let previous = -1;
+  for (const marker of markers) {
+    const index = markup.indexOf(marker);
+    expect(index, `${marker} is missing`).toBeGreaterThan(-1);
+    expect(index, `${marker} is out of order`).toBeGreaterThan(previous);
+    previous = index;
+  }
+}
+
+describe("shared explorer controls", () => {
+  it("keeps primary controls visible and advanced controls in a native disclosure", () => {
+    const markup = renderToStaticMarkup(
+      createElement(FilterBar, {
+        primary: createElement("input", { name: "q", "aria-label": "Search" }),
+        advanced: createElement("input", { name: "kind", "aria-label": "Artifact type" }),
+      }),
+    );
+
+    expect(markup).toContain("<details");
+    expect(markup).toContain("Advanced filters");
+    expect(markup.indexOf('name="q"')).toBeLessThan(markup.indexOf("<details"));
+    expect(markup.indexOf("<details")).toBeLessThan(markup.indexOf('name="kind"'));
+  });
+
+  it("announces result counts and loading state politely", () => {
+    const markup = renderToStaticMarkup(
+      createElement(ResultSummary, {
+        count: 3,
+        singular: "model",
+        plural: "models",
+        total: 10,
+        totalLabel: "with a Heretic conversion",
+        loading: true,
+        onReset: () => {},
+        resetDisabled: false,
+      }),
+    );
+
+    expect(markup).toContain('aria-live="polite"');
+    expect(markup).toContain('aria-busy="true"');
+    expect(markup).toContain("Loading full index");
+    expect(markup).toContain("Reset filters");
+    expect(markup).toContain("with a Heretic conversion");
+  });
+
+  it.each([
+    [1, 3, true, false],
+    [2, 3, false, false],
+    [3, 3, false, true],
+  ])("disables the correct pagination direction on page %i", (page, pageCount, previous, next) => {
+    const markup = renderToStaticMarkup(
+      createElement(Pagination, { page, pageCount, onPageChange: () => {} }),
+    );
+    const buttons = Array.from(markup.matchAll(/<button\b([^>]*)>/g), (match) => match[1]);
+
+    expect(markup).toContain('aria-label="Pagination"');
+    expect(markup).toContain(`Page <strong>${page}</strong> of ${pageCount}`);
+    expect(buttons[0].includes("disabled")).toBe(previous);
+    expect(buttons[1].includes("disabled")).toBe(next);
+    expect(markup).not.toMatch(/[←→↑↓]/);
+  });
+});
+
+describe("explorer page composition", () => {
+  it("explains the leaderboard and links to its compact glossary", () => {
+    const markup = renderToStaticMarkup(createElement(LeaderboardPage));
+    expect(markup).toContain("Compare published Heretic conversions by weight drift and remaining refusals.");
+    expect(markup).toContain("One row is one ablation attempt");
+    expect(markup).toContain('href="#glossary"');
+  });
+
+  it("uses the find-a-model promise and original-name helper", () => {
+    const markup = renderToStaticMarkup(createElement(ModelsPage));
+    expect(markup).toContain("Find a model");
+    expect(markup).toContain("Search the original model you already run.");
+    expect(markup).toContain("Search Qwen3-4B, not Qwen3-4B-Uncensored-Heretic.");
+    expect(markup).toContain('href="#glossary"');
+  });
+
+  it("renders leaderboard score traces and advanced filters without Unicode arrows", () => {
+    const row = getTopRows(1)[0];
+    const markup = renderToStaticMarkup(
+      createElement(LeaderboardExplorer, {
+        initialRows: [row],
+        families: [],
+        versions: [],
+        total: 1,
+      }),
+    );
+
+    expect(markup).toContain("Advanced filters");
+    expect(markup).toContain("metric metric--score metric--compact");
+    expect(markup).toContain('aria-live="polite"');
+    expect(markup).not.toMatch(/[←→↑↓]/);
+  });
+
+  it("shows equivalent model evidence in the desktop table and mobile row", () => {
+    const origin = model();
+    const markup = renderToStaticMarkup(
+      createElement(ModelExplorer, { initialOrigins: [origin], families: [], total: 1 }),
+    );
+    const desktop = markup.slice(markup.indexOf('<div class="model-desktop'), markup.indexOf('<ol class="model-results"'));
+    const mobile = markup.slice(markup.indexOf('<ol class="model-results"'));
+
+    expectOrder(desktop, ["Model", "Family", "Params", "Best score", "KL", "Refusals", "Versions", "Downloads"]);
+    expectOrder(mobile, [
+      origin.displayName,
+      origin.family,
+      "Best score",
+      "99.99",
+      "<dt>Params</dt><dd>4B</dd>",
+      "<dt>KL</dt><dd>0.010</dd>",
+      "<dt>Refusals</dt><dd>10%</dd>",
+      "<dt>Versions</dt><dd>3</dd>",
+      "<dt>Downloads</dt><dd>1.2K</dd>",
+    ]);
+  });
+
+  it("gives an empty model search recovery copy and a reset action", () => {
+    const markup = renderToStaticMarkup(
+      createElement(ModelExplorer, { initialOrigins: [], families: [], total: 0 }),
+    );
+    expect(markup).toContain("No model matches that search.");
+    expect(markup).toContain("Uncensored, Heretic, GGUF or Instruct");
+    expect(markup).toContain("Reset filters");
+  });
+});
+
+describe("explorer layout contracts", () => {
+  it("keeps sticky recipe headers and swaps desktop tables for mobile rows", () => {
+    expect(css).toMatch(/\.recipe-desktop--explorer \.recipe-table th\s*\{[^}]*position:\s*sticky;/);
+    expect(css).toMatch(/\.model-desktop\s*\{[^}]*display:\s*none;/);
+    expect(css).toMatch(/\.model-results\s*\{[^}]*display:\s*grid;/);
+    expect(css).toMatch(/@media\s*\(min-width:\s*900px\)\s*\{[^}]*\.model-desktop\s*\{[^}]*display:\s*block;/);
+  });
+
+  it("removes legacy zinc utilities from the redesigned explorer source", () => {
+    for (const file of ["LeaderboardExplorer.tsx", "ModelExplorer.tsx"]) {
+      const source = readFileSync(new URL(`../src/components/${file}`, import.meta.url), "utf8");
+      expect(source, file).not.toContain("text-zinc-");
+      expect(source, file).not.toContain("border-zinc-");
+      expect(source, file).not.toContain("bg-zinc-");
+    }
+  });
+
+  it("preserves the explorers' URL and static-export boundaries", () => {
+    const leaderboard = readFileSync(
+      new URL("../src/components/LeaderboardExplorer.tsx", import.meta.url),
+      "utf8",
+    );
+    const models = readFileSync(new URL("../src/components/ModelExplorer.tsx", import.meta.url), "utf8");
+
+    expect(leaderboard).toContain("history.replaceState");
+    expect(models).not.toContain("history.replaceState");
+    for (const source of [leaderboard, models]) {
+      expect(source).not.toContain("useSearchParams");
+      expect(source).not.toContain("next/link");
+      expect(source).not.toContain("@/lib/dataset");
+    }
+  });
+});

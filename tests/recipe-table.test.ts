@@ -33,6 +33,18 @@ describe("recipe evidence presentation", () => {
     expect(markup).not.toContain("100.0");
   });
 
+  it("does not present an unranked zero as a measured score when bars are enabled", () => {
+    const row = rowWithScore();
+    const markup = renderToStaticMarkup(
+      createElement(RecipeTable, {
+        rows: [{ ...row, recipe: { ...row.recipe, score: 0 } }],
+        showScoreBars: true,
+      }),
+    );
+    expect(markup).not.toContain(">0.00<");
+    expect(markup.match(/>—</g)).toHaveLength(2);
+  });
+
   it("aligns desktop and mobile reading order around score and metrics", () => {
     const row = rowWithScore();
     const markup = renderToStaticMarkup(createElement(RecipeTable, { rows: [row] }));
