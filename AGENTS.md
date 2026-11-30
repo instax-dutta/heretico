@@ -101,11 +101,11 @@ ablation recipes, and ranks them by KL divergence and refusal rate.
 - Keep the site static-exportable: no route handlers, no server actions, no
   `searchParams` in server pages.
 - Internal links are plain `<a>` anchors, never `next/link`. The App Router
-  emits four RSC payloads per route (21,468 files, 254 MB);
-  `scripts/prune-rsc-payloads.ts` deletes them so the export fits GitHub
-  Pages, leaving about 5,400 files and 169 MB of content (`du` reads ~179 MB
-  from per-file block overhead), and a `<Link>` would fetch files
-  that are no longer published.
+  emits four RSC payloads per route (23,156 files, about 430 MB in the final
+  build); `scripts/prune-rsc-payloads.ts` deletes them so the export fits
+  GitHub Pages, leaving 5,830 files, 281.9 MiB of file content and about 317 MiB
+  allocated (`du` reports the allocation); a `<Link>` would fetch files that are
+  no longer published.
 - Actions are pinned to 40-character commit SHAs, never tags: the workflow
   holds `contents: write` and `pages: write`, so a moved tag would run
   attacker code with push rights. Dependabot moves the pins monthly, and action
@@ -168,6 +168,8 @@ ablation recipes, and ranks them by KL divergence and refusal rate.
 
 ### Documentation Map
 
+- `PRODUCT.md` — product truth, audience, evidence limits and constraints
+- `DESIGN.md` — shipped Evidence Atlas tokens, components, motion and assets
 - `README.md` — what the directory is, how the pipeline works, commands, routes,
   scoring, verification, deploy and caveats
 - `LICENSE` — MIT for the code; model weights and cards stay with their authors
@@ -185,7 +187,7 @@ ablation recipes, and ranks them by KL divergence and refusal rate.
 - Humans first: no public JSON API. The one deliberate machine-facing surface is
   `public/llms.txt`, generated from the snapshot for AI crawlers; `robots.ts`
   welcomes those crawlers for exactly that reason and refuses bulk scrapers.
-- Functional completeness comes first; visual design is a later phase.
+- Functional completeness and the Evidence Atlas visual system are shipping requirements.
 - Commit small, atomic, revertible changes.
 
 ## Child DOX Index

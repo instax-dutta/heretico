@@ -12,8 +12,9 @@ Offline data pipeline and the runnable oracles behind `GATES.md`.
   dev/build; the browser copy keeps only `schemaVersion`, `updatedAt`, `totals`,
   `origins`, `recipes` and `families`
 - `prune-rsc-payloads.ts` — after `next build`, deletes the four `.txt` RSC
-  payloads the App Router writes per route (21,468 files, 254 MB of the
-  unpruned export). What ships is about 5,400 files and 169 MB. Safe only
+  payloads the App Router writes per route (23,156 files, about 430 MB in the
+  final build). What ships is 5,830 files, 281.9 MiB of file content and about
+  317 MiB allocated. Safe only
   because every internal link is a plain anchor. Keeps `llms.txt` and
   `robots.txt`, which share the extension, and exits non-zero if either is
   missing. Runs as the last step of `npm run build`.
@@ -116,9 +117,11 @@ data:
 | live site and commit drift | `verify-freshness` fetches the live index | in |
 | Pages sync times out mid-publish | second deploy attempt in the same run, then an issue | in |
 | the pipeline stops running entirely | external heartbeat ping | in |
-- `verify/seo.mjs` also asserts the social card and icons resolve to real files
-  with no query string, and that no Next.js template asset is still shipping. A
-  broken `og:image` 404s only in someone else's preview, so nothing else catches it.
+- `verify/seo.mjs` also asserts the social card and icons resolve to real files.
+  The social card has no query string; file-convention icon metadata may carry a
+  cache-busting query, which the gate strips before resolving `/favicon.ico` or
+  the advertised raster. No Next.js template asset may ship. A broken `og:image`
+  404s only in someone else's preview, so nothing else catches it.
 - `verify/snapshot.mjs` also compares coverage against the committed snapshot and
   refuses a refresh that loses more than 10%. Without it a crawl that hits HTTP
   429 quietly publishes a smaller index while every absolute floor still passes.
@@ -130,6 +133,9 @@ data:
 - Discovery is two passes (`filter=heretic`, then `search=heretic`) with the
   tagged pass winning collisions (p-e-w/heretic#450). Do not add a third pass
   without a proven recall gain.
+- Static export caps page concurrency at two per worker and retries a timed-out
+  page once. The default eight pages per worker across seven workers oversubscribes
+  an 8-core laptop and turns normal desktop load into 60-second page timeouts.
 - Every network request has a timeout and bounded retries; one failing repo must
   never abort a crawl. A retry loop that runs out of attempts must throw the real
   cause (`HF 429 for …`), not a generic "failed to fetch", and must not sleep
@@ -187,11 +193,11 @@ What breaks, how to tell, and the repair. Most of it is one of five causes.
   `cadence` job finds the snapshot due; otherwise it waits for the tick that
   refreshes. Dispatch the workflow to deploy now. A human push triggers it
   immediately.
-- **Pages deploys timing out.** The export is ~170 MB in ~5,400 files and Pages
+- **Pages deploys timing out.** The export is 281.9 MiB across 5,830 files and Pages
   gives a deployment ten minutes, so the deploy step tries twice at 15 minutes
   each. If both fail, the previous deployment keeps serving: the site is stale,
   not down. Re-run the failed job to publish the committed snapshot. If this
-  recurs, the export is too large for the host, and `out/repo` (110 MB) is the
+  recurs, the export is too large for the host, and `out/repo` (168.7 MiB allocated) is the
   first place to look.
 - **Action bumps stop merging roughly a year from setup.** The
   `AUTOMERGE_TOKEN` PAT expired. Mint a fine-grained one (contents,

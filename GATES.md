@@ -1,8 +1,8 @@
-# Gates: Heretic Directory (functional phase)
+# Gates: Heretic Directory (functional and Evidence Atlas phase)
 
 OWNS: src/**, scripts/**, tests/**, data/**, public/**, package.json, PLAN.md, README.md, AGENTS.md, GATES.md, next.config.ts, tsconfig.json, vitest.config.ts, eslint.config.mjs, .github/**
 
-Scope: A working, tested static directory of Heretic models — crawl → parse → classify → score → snapshot → prerendered pages with browser-side filtering — verified against real Hugging Face data and deployable to GitHub Pages. Visual design and any API surface are out of scope.
+Scope: A working, tested static directory of Heretic models — crawl → parse → classify → score → snapshot → prerendered pages with browser-side filtering — plus the shipped Evidence Atlas interface, responsive behavior and identity assets, verified against real Hugging Face data and deployable to GitHub Pages. Public API surfaces are out of scope.
 
 - [x] G1: The codebase typechecks and lints without errors
   CHECK: node scripts/verify/static.mjs
@@ -37,13 +37,13 @@ Scope: A working, tested static directory of Heretic models — crawl → parse 
 - [x] G7: A production static export serves every functional route with real snapshot content
   CHECK: node scripts/verify/app-smoke.mjs
   EXPECT: APP SMOKE PASSED
-  EVIDENCE: `APP SMOKE PASSED` — also asserts the export is 156 MB across 5,404 files (GitHub Pages caps a site at 1024 MB), that zero RSC payload files remain after `scripts/prune-rsc-payloads.ts`, and that `llms.txt` and `robots.txt` survive the prune
-  EVIDENCE: `APP SMOKE PASSED` — 10 routes checked against the export, 1046 model pages + 3869 repo pages prerendered; the model index renders 50 rows per page and each model artifact table caps at 50 rows. Export is 466 MB / 26,002 files, down from 637 MB / 37,582
+  EVIDENCE: `APP SMOKE PASSED` — the export is 281.9 MiB (295.6 MB) across 5,830 files and about 317 MiB allocated, below GitHub Pages' documented 1 GB site cap; zero RSC payload files remain after `scripts/prune-rsc-payloads.ts`, and `llms.txt` and `robots.txt` survive the prune
+  EVIDENCE: `APP SMOKE PASSED` — 10 routes checked against the export; the build generated 5,794 static pages, including 1,178 model pages and 4,306 measured artifact pages. The model index renders 50 rows per page and each model artifact table caps at 50 rows
 
 - [x] G8: SEO surfaces (metadata, sitemap, robots) are generated from the snapshot and every sitemap URL resolves
   CHECK: node scripts/verify/seo.mjs
   EXPECT: SEO SURFACES VERIFIED
-  EVIDENCE: `SEO SURFACES VERIFIED` — 5189 sitemap URLs all resolve, unique titles on sampled pages. `/repo/` is generated only for the 3872 artifacts that published metrics. `og:image` and every icon resolve to a real file with no query string, and no Next.js template asset ships. Every generated path is lowercase because that is the form every published URL and canonical already uses, and GitHub Pages is case-sensitive: a mixed-case directory would be a duplicate page. Model pages carry JSON-LD `Dataset` records with `dateModified`, and `public/llms.txt` is generated from the snapshot
+  EVIDENCE: `SEO SURFACES VERIFIED` — 5,788 sitemap URLs all resolve, unique titles on sampled pages. `/repo/` is generated only for the 4,306 artifacts that published metrics. `og:image` resolves with no query string; every icon resolves to a real file after stripping the file-convention favicon's cache-busting query, and no Next.js template asset ships. Every generated path is lowercase because that is the form every published URL and canonical already uses, and GitHub Pages is case-sensitive: a mixed-case directory would be a duplicate page. Model pages carry JSON-LD `Dataset` records with `dateModified`, and `public/llms.txt` is generated from the snapshot
 
 - [x] G9: Freshness automation is wired: incremental crawl skips unchanged repos and the scheduled workflow rebuilds and validates the snapshot
   CHECK: node scripts/verify/automation.mjs
@@ -61,4 +61,11 @@ Scope: A working, tested static directory of Heretic models — crawl → parse 
 - [x] G11: The supply chain and the served page are hardened against the failures that do not announce themselves
   CHECK: node scripts/verify/security.mjs
   EXPECT: SECURITY VERIFIED
-  EVIDENCE: `SECURITY VERIFIED` — 3 workflows scanned, 15 action references all pinned to 40-character commit SHAs (a floating tag on a workflow holding contents:write is the highest-severity item here), `pull_request_target` confined to `dependabot-auto-merge.yml` and there only without `actions/checkout` and gated to `dependabot[bot]`, `ci.yml` still running the pages actions that make an action bump provable, `.github/dependabot.yml` watches npm and github-actions, the CSP meta tag is present with `default-src 'self'`, no `unsafe-eval`, `object-src 'none'`, `base-uri` and `form-action` constrained, no `next/link` in source, no secret-shaped files tracked, and `npm audit --omit=dev --audit-level=high` clean. Each check was confirmed to fail when deliberately broken.
+  EVIDENCE: `SECURITY VERIFIED` — 3 workflows scanned, 20 action references all pinned to 40-character commit SHAs (a floating tag on a workflow holding contents:write is the highest-severity item here), `pull_request_target` confined to `dependabot-auto-merge.yml` and there only without `actions/checkout` and gated to `dependabot[bot]`, `ci.yml` still running the pages actions that make an action bump provable, `.github/dependabot.yml` watches npm and github-actions, the CSP meta tag is present with `default-src 'self'`, no `unsafe-eval`, `object-src 'none'`, `base-uri` and `form-action` constrained, no `next/link` in source, no secret-shaped files tracked, and `npm audit --omit=dev --audit-level=high` clean. Each check was confirmed to fail when deliberately broken.
+
+- [x] G12: Final explorer, identity, family-browsing and mobile-reading regressions are covered by the shipped test suite
+  CHECK: npm test
+  EXPECT: Test Files .* passed
+  EVIDENCE: `21` test files and `292` tests passed, including real Qwen3-4B measured/unverified state, loading/ready/failed index behavior, HTTP and malformed/partial-index failures, 24-row family paging/search, artifact title fallbacks and unique metadata titles, a real null original-refusal denominator, KL >10 labels, score tone, clipped-disclosure focus, mobile type/target floors and identity raster dimensions.
+  EVIDENCE: Headless browser checks passed: methodology measured about 73 characters per line at 1440px with its 50ch cap; 390px leaderboard filters had two columns with search full width, result count at 749px and first row at 843px; family search/pagination and blocked/malformed-index fallbacks worked; mobile evidence text and 44px targets met their floors; no page-level overflow remained at 320/390/768/1024/1080/1280/1440. The final 16 desktop/mobile route screenshots were recaptured from the shipped export.
+  EVIDENCE: Final Impeccable detector pass found 0 anti-patterns and 69 advisories, all existing dense-desktop type-ramp or decorative-radius literals, with zero blocker or major findings.

@@ -2,21 +2,15 @@
  * Delete the React Server Component payloads the App Router writes beside every
  * prerendered page.
  *
- * A static export of ~5,400 routes emits four `.txt` files per route:
+ * A static export of 5,794 routes currently emits 23,156 payload files totaling
+ * about 420 MiB. They are fetched only by the client router, for soft navigation
+ * and prefetch. This site navigates with plain anchors, so the router never asks
+ * for them and they are dead weight.
  *
- *   index.txt                      the page's flight payload
- *   __next._full.txt               byte-identical to index.txt
- *   __next._tree.txt               the route tree
- *   __next.<route>.__PAGE__.txt    the page segment
- *
- * That is 21,442 files and 255 MB of a 412 MB site. They are fetched only by
- * the client router, for soft navigation and prefetch. This site navigates with
- * plain anchors, so the router never asks for them and they are dead weight.
- *
- * Deleting them drops the export to about 157 MB and ~5,400 files. That matters
- * because GitHub Pages refuses to publish a site larger than 1 GB, and because
- * it puts the site under Cloudflare Pages' 20,000-file cap if the hosting ever
- * moves.
+ * Deleting them leaves 5,830 files, 275.5 MiB of file content and about 314 MiB
+ * allocated. That matters because GitHub Pages refuses to publish a site larger
+ * than 1 GB. Remeasure after a route or payload change; do not copy these figures
+ * forward without checking the export.
  *
  * `llms.txt` and `robots.txt` are real deliverables that happen to share the
  * extension, so they are explicitly kept.

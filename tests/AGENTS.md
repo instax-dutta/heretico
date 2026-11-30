@@ -12,6 +12,29 @@ snapshot assembly, plus real-world model-card fixtures.
   `snapshot.test.ts`, `link-cache.test.ts`, `freshness.test.ts`,
   `automation.test.ts` - the last two pin the refresh workflow's stale-data and
   recurring-CI-failure regressions
+- `navigation.test.ts` — active shell-navigation matching and path boundaries
+- `metric-trace.test.ts` — bounded KL/refusal/score bar domains, non-finite and
+  extreme values, invalid values, and unavailable states
+- `recipe-table.test.ts` — two-decimal score evidence, unavailable unranked scores,
+  and matching desktop/mobile reading order
+- `explorer-ui.test.ts` — native advanced filters, live result summaries,
+  pagination states, explorer copy, score traces, mobile model evidence,
+  tablet sticky-header behavior, metadata sizing and model filter-grid contracts
+- `explorer-state.test.ts`: loading/ready/failed query fallback, HTTP failure,
+  malformed/partial successful payloads and measured-origin state using the real
+  Qwen3-4B record
+- `directory.test.ts`, `artifact-title.test.ts`, `assets.test.ts`: family/model
+  paging and search, human-readable artifact identity/fallbacks including real
+  repository-name quant signals, identity raster dimensions, metadata paths and
+  the current hero promise in metadata and social-card source
+- `detail-ui.test.ts` — detail primitives, family/model/artifact/methodology
+  composition, route and metadata contracts, evidence escaping, link status,
+  measured-versus-unverified states, top-reported score labeling,
+  conversion-scoped lineage counts, unique artifact metadata titles, responsive
+  artifact ledgers and mobile metadata sizing
+- `accessibility.test.ts` — shell scroll offset, control contrast, focus outlines,
+  clipped-disclosure focus, glossary contrast/focus, touch-target floors, nested
+  landmark semantics, and provenance-badge wording
 
 ## Local Contracts
 

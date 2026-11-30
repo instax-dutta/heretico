@@ -1,10 +1,21 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
+  subsets: ["latin"],
+  display: "swap",
+});
+const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"], display: "swap" });
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+  display: "swap",
+});
 
 const siteUrl = SITE_URL;
 
@@ -15,7 +26,7 @@ export const metadata: Metadata = {
     template: "%s · Heretic Directory",
   },
   description:
-    "Find the best Heretic (abliterated) version of any open model. Ranked by KL divergence and refusal rate, filtered by family, size and format.",
+    "Find the cleanest Heretic version of any open-weight model. Ranked by KL divergence and refusal rate, filtered by family, size and format.",
   applicationName: "Heretic Directory",
   // The generated file is emitted at a hashed path, which the metadata API
   // renders with a query string. A static host has no such file, so the shared
@@ -39,29 +50,29 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Every Heretic model, ranked",
-    description:
-      "By how little the weights drifted, and how few refusals remain.",
+    description: "By how little the weights drifted, and how few refusals remain.",
     images: ["/og.png"],
   },
   icons: {
-    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
     apple: [{ url: "/apple-touch-icon.png", sizes: "192x192" }],
   },
   robots: { index: true, follow: true },
 };
 
-const NAV = [
-  { href: "/leaderboard/", label: "Leaderboard" },
-  { href: "/models/", label: "Models" },
-  { href: "/families/", label: "Families" },
-  { href: "/methodology/", label: "Methodology" },
-];
+export const viewport: Viewport = {
+  themeColor: "#07111f",
+  colorScheme: "dark",
+};
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full`}
+      className={`${bricolage.variable} ${geistSans.variable} ${geistMono.variable} h-full`}
     >
       {/*
         GitHub Pages cannot send response headers, so the only hardening
@@ -69,7 +80,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         everything, `'unsafe-inline'` only where Next's own hydration scripts
         and Tailwind's inline styles need it, and no `'unsafe-eval'`. That still
         blocks external script injection, which is the attack that matters on a
-        site with no login, no forms and no user input.
+        static site with no accounts or server-side form handling.
 
         `frame-ancestors` is ignored in a meta CSP (browsers require the header
         for it), so clickjacking protection is the one thing we cannot add here.
@@ -89,53 +100,31 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         }
       />
       <meta name="referrer" content="strict-origin-when-cross-origin" />
-      <body className="flex min-h-full flex-col bg-zinc-950 text-zinc-100">
-        <header className="sticky top-0 z-20 border-b border-zinc-800 bg-zinc-950/80 backdrop-blur-md">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3">
-            <a
-              href="/"
-              className="text-sm font-semibold tracking-tight text-zinc-100 transition-colors hover:text-white"
-            >
-              Heretic<span className="text-zinc-500"> Directory</span>
-            </a>
-            <nav className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
-              {NAV.map((item) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  className="rounded text-zinc-400 underline-offset-4 transition-colors hover:text-zinc-100 hover:underline"
-                >
-                  {item.label}
-                </a>
-              ))}
-            </nav>
-          </div>
-        </header>
-
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10">{children}</main>
-
-        <footer className="border-t border-zinc-800 px-4 py-8 text-xs leading-relaxed text-zinc-500">
-          <div className="mx-auto flex max-w-6xl flex-col gap-2">
-            <p>
-              An independent, unaffiliated index of models produced with{" "}
+      <body className="flex min-h-full flex-col">
+        <a className="skip-link" href="#main-content">
+          Skip to content
+        </a>
+        <SiteHeader />
+        <aside className="site-notice" aria-label="Heretic project notice">
+          <div className="site-shell site-notice__inner">
+            <strong>With gratitude to p-e-w.</strong>
+            <span>
+              Heretic has been archived, and its future is in the community&apos;s hands.{" "}
               <a
-                className="underline"
-                href="https://github.com/p-e-w/heretic"
-                rel="noreferrer"
+                href="https://github.com/p-e-w/heretic/issues/601"
                 target="_blank"
+                rel="noreferrer"
               >
-                Heretic
+                Read his farewell
               </a>
-              . Metrics are taken from the publishers&apos; own model cards and are never invented.
-            </p>
-            <p>
-              <a className="underline" href="/methodology/">
-                How the ranking works
-              </a>{" "}
-              · data from the public Hugging Face Hub.
-            </p>
+              . Thank you, Philipp, for giving us the freedom to shape the models we use.
+            </span>
           </div>
-        </footer>
+        </aside>
+        <main className="site-shell" id="main-content" tabIndex={-1}>
+          {children}
+        </main>
+        <SiteFooter />
       </body>
     </html>
   );

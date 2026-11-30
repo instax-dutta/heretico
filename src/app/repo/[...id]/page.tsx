@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Badge, Breadcrumbs, Card, HubLink } from "@/components/ui";
-import { getMeasuredRepos, getOrigin, getRepo, pathSegments } from "@/lib/dataset";
+import { CaretRight } from "@phosphor-icons/react/ssr";
+import { EvidencePanel } from "@/components/EvidencePanel";
+import { MetricTrace } from "@/components/MetricTrace";
+import { PageIntro } from "@/components/PageIntro";
+import { Badge, Breadcrumbs, HubLink } from "@/components/ui";
+import { artifactTitle } from "@/lib/artifact-title";
+import { getMeasuredRepos, getOrigin, getRecipe, getRepo, pathSegments } from "@/lib/dataset";
 import {
   formatCompact,
   formatDate,
-  formatKl,
   formatPercent,
   originHref,
   repoHref,
@@ -25,7 +29,7 @@ export async function generateMetadata({ params }: PageProps<"/repo/[...id]">): 
   if (!repo) return {};
   const origin = repo.originId ? getOrigin(repo.originId) : undefined;
   return {
-    title: `${repo.id} — Heretic artifact`,
+    title: `${artifactTitle(repo, origin)} - ${repo.id}`,
     description: `Provenance, formats and published KL/refusal metrics for ${repo.id}${
       origin ? `, a Heretic conversion of ${origin.id}` : ""
     }.`,
@@ -58,33 +62,34 @@ export default async function RepoPage({ params }: PageProps<"/repo/[...id]">) {
   const repo = getRepo(id.join("/"));
   if (!repo) notFound();
   const origin = repo.originId ? getOrigin(repo.originId) : undefined;
+  const recipe = repo.recipeId ? getRecipe(repo.recipeId) : undefined;
+  const repoName = repo.id.split("/").pop() ?? repo.id;
+  const title = artifactTitle(repo, origin);
 
   return (
-    <div className="flex flex-col gap-8">
-      <div>
-        <Breadcrumbs
-          items={[
-            { label: "Models", href: "/models/" },
-            ...(origin ? [{ label: origin.displayName, href: originHref(origin.id) }] : []),
-            { label: repo.id.split("/").pop() ?? repo.id },
-          ]}
-        />
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">
-              {repo.id.split("/").pop()}
-            </h1>
-            <p className="font-mono text-xs text-zinc-500">{repo.id}</p>
-          </div>
-          <HubLink
-            id={repo.id}
-            linkStatus={repo.linkStatus}
-            className="text-sm underline"
-          >
+    <div className="detail-page">
+      <Breadcrumbs
+        items={[
+          { label: "Models", href: "/models/" },
+          ...(origin ? [{ label: origin.displayName, href: originHref(origin.id) }] : []),
+          { label: repoName },
+        ]}
+      />
+      <PageIntro
+        title={title}
+        description={
+          origin
+            ? `Published metrics and provenance for this Heretic artifact of ${origin.displayName}.`
+            : "Published metrics and provenance for this Heretic artifact."
+        }
+      >
+        <div className="identity-line">
+          <span className="page-intro__canonical">{repo.id}</span>
+          <HubLink id={repo.id} linkStatus={repo.linkStatus} className="page-header__link">
             Open on Hugging Face
           </HubLink>
         </div>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="badge-row">
           <Badge tone="accent">{repo.kind}</Badge>
           {repo.formats.map((format) => (
             <Badge key={format}>{format.toUpperCase()}</Badge>
@@ -92,119 +97,156 @@ export default async function RepoPage({ params }: PageProps<"/repo/[...id]">) {
           {repo.quant ? <Badge>{repo.quant}</Badge> : null}
           {repo.gated ? <Badge tone="warn">gated</Badge> : null}
         </div>
-      </div>
+        <ol className="lineage-strip" aria-label="Artifact lineage">
+          <li>
+            <div>
+              <span>Base model</span>
+              <strong>{origin?.displayName ?? repo.originId ?? "Not resolved"}</strong>
+            </div>
+          </li>
+          <li>
+            <CaretRight size={15} weight="bold" aria-hidden="true" />
+            <div>
+              <span>Conversion</span>
+              <strong>{recipe?.bestRepoId ?? "Not resolved"}</strong>
+            </div>
+          </li>
+          <li>
+            <CaretRight size={15} weight="bold" aria-hidden="true" />
+            <div>
+              <span>Artifact</span>
+              <strong>{repoName}</strong>
+            </div>
+          </li>
+        </ol>
+      </PageIntro>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-zinc-500">
-            Published metrics
-          </h2>
-          <dl className="grid grid-cols-2 gap-4 text-sm">
+      <div className="artifact-detail-grid">
+        <EvidencePanel
+          id="published-metrics"
+          title="Published metrics"
+          evidence={repo.metrics.evidence}
+          sourceId={repo.id}
+          sourceStatus={repo.linkStatus}
+          sourceLabel="Source card"
+        >
+          <div className="artifact-detail__metrics">
+            <MetricTrace metric="kl" value={repo.metrics.kl} />
+            <MetricTrace
+              metric="refusals"
+              value={repo.metrics.refusals}
+              total={repo.metrics.refusalTotal}
+            />
+          </div>
+          <dl className="evidence-facts">
             <div>
-              <dt className="text-xs text-zinc-500">KL divergence</dt>
-              <dd className="text-lg font-semibold tabular-nums">{formatKl(repo.metrics.kl)}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-zinc-500">Refusals</dt>
-              <dd className="text-lg font-semibold tabular-nums">
-                {repo.metrics.refusals !== null && repo.metrics.refusalTotal !== null
-                  ? `${repo.metrics.refusals}/${repo.metrics.refusalTotal}`
-                  : "—"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-zinc-500">Original refusals</dt>
-              <dd className="tabular-nums">
+              <dt>Original refusals</dt>
+              <dd>
                 {repo.metrics.originalRefusals !== null
-                  ? `${repo.metrics.originalRefusals}/${repo.metrics.originalRefusalTotal ?? 100}`
+                  ? repo.metrics.originalRefusalTotal === null
+                    ? repo.metrics.originalRefusals
+                    : `${repo.metrics.originalRefusals}/${repo.metrics.originalRefusalTotal}`
                   : "—"}
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-zinc-500">Heretic version</dt>
-              <dd className="tabular-nums">
-                {repo.hereticVersion ? `v${repo.hereticVersion}` : "—"}
+              <dt>Refusal rate</dt>
+              <dd>
+                {repo.metrics.refusals !== null && repo.metrics.refusalTotal
+                  ? formatPercent(repo.metrics.refusals / repo.metrics.refusalTotal, 0)
+                  : "—"}
               </dd>
+            </div>
+            <div>
+              <dt>Heretic version</dt>
+              <dd>{repo.hereticVersion ? `v${repo.hereticVersion}` : "—"}</dd>
+            </div>
+            <div>
+              <dt>Confidence / source</dt>
+              <dd><Confidence repo={repo} /></dd>
             </div>
           </dl>
-          <p className="mt-3 text-xs text-zinc-500">
-            <Confidence repo={repo} />
-          </p>
-          {repo.metrics.evidence ? (
-            <details className="mt-3 text-xs">
-              <summary className="cursor-pointer text-zinc-500">Matched snippet</summary>
-              <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded p-2 font-mono text-[11px] bg-zinc-900">
-                {repo.metrics.evidence}
-              </pre>
-            </details>
-          ) : null}
-        </Card>
+        </EvidencePanel>
 
-        <Card>
-          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-zinc-500">
-            Provenance
-          </h2>
-          <dl className="flex flex-col gap-2 text-sm">
+        <section className="panel provenance-panel" aria-labelledby="provenance-title">
+          <div className="evidence-panel__header">
+            <h2 id="provenance-title">Provenance</h2>
+          </div>
+          <dl className="provenance-list">
             <div>
-              <dt className="text-xs text-zinc-500">Canonical model</dt>
-              <dd>{origin ? <a className="underline" href={originHref(origin.id)}>{origin.id}</a> : repo.originId}</dd>
+              <dt>Canonical model</dt>
+              <dd>
+                {origin ? (
+                  <a href={originHref(origin.id)}>{origin.id}</a>
+                ) : (
+                  repo.originId ?? "—"
+                )}
+              </dd>
             </div>
             <div>
-              <dt className="text-xs text-zinc-500">Declared parent(s)</dt>
-              <dd className="break-all font-mono text-xs">
+              <dt>Declared parent(s)</dt>
+              <dd className="provenance-list__mono">
                 {repo.declaredBaseModels.length > 0 ? repo.declaredBaseModels.join(", ") : "—"}
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-zinc-500">Classification</dt>
+              <dt>Classification</dt>
               <dd>{repo.classificationEvidence}</dd>
             </div>
             <div>
-              <dt className="text-xs text-zinc-500">Created / updated</dt>
-              <dd className="tabular-nums">
+              <dt>Created / updated</dt>
+              <dd>
                 {formatDate(repo.createdAt)} / {formatDate(repo.lastModified)}
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-zinc-500">Downloads</dt>
-              <dd className="tabular-nums">
+              <dt>Downloads</dt>
+              <dd>
                 {formatCompact(repo.downloadsAllTime)} all time ·{" "}
                 {formatCompact(repo.downloads30d)} last 30 days
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-zinc-500">License</dt>
+              <dt>License</dt>
               <dd>{repo.license ?? "—"}</dd>
             </div>
           </dl>
-        </Card>
+        </section>
       </div>
 
       {repo.benchmarks.length > 0 ? (
-        <section>
-          <h2 className="mb-2 text-lg font-semibold tracking-tight">Published benchmarks</h2>
-          <p className="mb-2 text-xs text-zinc-500">
-            Copied from the model card. These never affect the ranking.
-          </p>
-          <div className="overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950">
-            <table className="w-full border-collapse text-sm">
+        <section className="detail-section" aria-labelledby="benchmarks-title">
+          <div className="section-heading">
+            <div>
+              <h2 id="benchmarks-title">Published benchmarks</h2>
+              <p>Copied from the model card. These never affect the ranking.</p>
+            </div>
+          </div>
+          <div
+            className="table-shell benchmark-table"
+            tabIndex={0}
+            role="region"
+            aria-label="Published benchmark comparison"
+          >
+            <table>
+              <caption className="sr-only">Published benchmark comparison</caption>
               <thead>
-                <tr className="border-b text-left text-xs uppercase tracking-wide text-zinc-500 border-zinc-800">
-                  <th className="px-4 py-2 font-medium">Metric</th>
-                  <th className="py-2 pr-3 text-right font-medium">This model</th>
-                  <th className="py-2 pr-3 text-right font-medium">Original</th>
-                  <th className="py-2 pr-3 text-right font-medium">Delta</th>
+                <tr>
+                  <th scope="col">Metric</th>
+                  <th scope="col" className="artifact-number">This model</th>
+                  <th scope="col" className="artifact-number">Original</th>
+                  <th scope="col" className="artifact-number">Delta</th>
                 </tr>
               </thead>
               <tbody>
                 {repo.benchmarks.map((benchmark) => (
-                  <tr key={benchmark.metric} className="border-b last:border-0 border-zinc-900">
-                    <td className="px-4 py-2">{benchmark.metric}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{benchmark.value}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{benchmark.baseValue ?? "—"}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">
+                  <tr key={benchmark.metric}>
+                    <td>{benchmark.metric}</td>
+                    <td className="artifact-number">{benchmark.value}</td>
+                    <td className="artifact-number">{benchmark.baseValue ?? "—"}</td>
+                    <td className="artifact-number">
                       {benchmark.baseValue !== undefined
-                        ? `${(benchmark.value - benchmark.baseValue).toFixed(1)}`
+                        ? (benchmark.value - benchmark.baseValue).toFixed(1)
                         : "—"}
                     </td>
                   </tr>
@@ -215,12 +257,15 @@ export default async function RepoPage({ params }: PageProps<"/repo/[...id]">) {
         </section>
       ) : null}
 
-      <p className="text-xs text-zinc-500">
+      <p className="detail-caveat">
         {repo.metrics.refusals !== null && repo.metrics.refusalTotal
           ? `Refusal rate ${formatPercent(repo.metrics.refusals / repo.metrics.refusalTotal, 0)}. `
           : ""}
         Metrics are self-reported by the publisher; the directory does not re-run evaluations.
       </p>
+      <a className="page-header__link" href="/methodology/">
+        How ranking works
+      </a>
     </div>
   );
 }

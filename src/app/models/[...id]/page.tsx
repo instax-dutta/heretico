@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { CaretRight } from "@phosphor-icons/react/ssr";
+import { ArtifactList } from "@/components/ArtifactList";
+import { EvidencePanel } from "@/components/EvidencePanel";
+import { MetricTrace } from "@/components/MetricTrace";
+import { PageIntro } from "@/components/PageIntro";
 import { RecipeTable } from "@/components/RecipeTable";
-import { Badge, Breadcrumbs, Card, HubLink, MetricLegend, ScorePill, VerificationBadge } from "@/components/ui";
+import { Badge, Breadcrumbs, HubLink, MetricLegend, VerificationBadge } from "@/components/ui";
 import {
   getFamily,
   getOrigin,
@@ -13,17 +18,14 @@ import {
 import {
   familyHref,
   formatCompact,
-  formatDate,
-  formatKl,
   formatParams,
   formatPercent,
   huggingFaceUrl,
   originHref,
-  repoHref,
 } from "@/lib/format";
 import type { LeaderboardRow } from "@/lib/query";
 import { SITE_URL } from "@/lib/site";
-import type { Origin, Recipe, RepoRecord } from "@/lib/types";
+import type { Origin, Recipe } from "@/lib/types";
 
 export const dynamicParams = false;
 
@@ -39,7 +41,7 @@ export async function generateMetadata({
   const { id } = await params;
   const origin = getOrigin(id.join("/"));
   if (!origin) return {};
-  const best = origin.bestScore !== null ? ` Best Heretic conversion scores ${origin.bestScore.toFixed(1)}/100.` : "";
+  const best = origin.bestScore !== null ? ` Best Heretic conversion scores ${origin.bestScore.toFixed(2)}/100.` : "";
   return {
     title: `${origin.displayName} Heretic versions`,
     description: `Every Heretic (abliterated) version of ${origin.id}, ranked by KL divergence and refusal rate.${best}`,
@@ -54,19 +56,6 @@ function toRows(recipes: Recipe[], origin: Origin): LeaderboardRow[] {
     rank: recipe.score > 0 ? index + 1 : null,
     familyRank: null,
   }));
-}
-
-function confLabel(confidence: RepoRecord["metrics"]["confidence"]): string {
-  switch (confidence) {
-    case "high":
-      return "published";
-    case "medium":
-      return "published (weak match)";
-    case "inherited":
-      return "inherited";
-    default:
-      return "none";
-  }
 }
 
 /**
@@ -128,225 +117,196 @@ export default async function ModelPage({ params }: PageProps<"/models/[...id]">
   const unmeasured = allRepos.filter((repo) => repo.metrics.confidence === "none");
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="detail-page">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: datasetLd(origin, best, getSnapshot().updatedAt) }} />
-      <div>
-        <Breadcrumbs
-          items={[
-            { label: "Models", href: "/models/" },
-            { label: origin.family, href: family ? familyHref(family.slug) : undefined },
-            { label: origin.displayName },
-          ]}
-        />
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">{origin.displayName}</h1>
-            <p className="font-mono text-xs text-zinc-500">{origin.id}</p>
-          </div>
+      <Breadcrumbs
+        items={[
+          { label: "Models", href: "/models/" },
+          { label: origin.family, href: family ? familyHref(family.slug) : undefined },
+          { label: origin.displayName },
+        ]}
+      />
+      <PageIntro
+        title={origin.displayName}
+        description={
+          recipes.length > 0
+            ? `Every published abliteration we discovered for ${origin.displayName}, grouped into ${recipes.length} measured conversion attempts.`
+            : `No published abliteration of ${origin.displayName} reports both KL and refusal numbers yet, so none can be ranked. The files below are still listed.`
+        }
+      >
+        <div className="identity-line">
+          <span className="page-intro__canonical">{origin.id}</span>
           <HubLink
             id={origin.id}
             linkStatus={origin.linkStatus}
-            className="text-sm underline"
+            className="page-header__link"
           >
             Original model on Hugging Face
           </HubLink>
         </div>
-        <p className="mt-2 max-w-2xl text-sm text-zinc-400">
-          {recipes.length > 0 ? (
-            <>
-              These are the {recipes.length} published abliteration
-              {recipes.length === 1 ? "" : "s"} of{" "}
-              <strong className="font-medium text-zinc-300">{origin.displayName}</strong>. The one
-              marked <strong className="font-medium text-zinc-300">Best</strong> is the
-              cleanest verified conversion of it.
-            </>
-          ) : (
-            <>
-              No published abliteration of{" "}
-              <strong className="font-medium text-zinc-300">{origin.displayName}</strong> reports
-              both numbers yet, so none of them can be ranked. The files below are still listed.
-            </>
-          )}
-        </p>
-        <div className="mt-3 flex flex-wrap gap-2 text-zinc-400">
+        <div className="badge-row">
           <Badge>{formatParams(origin.paramsB, origin.paramsActiveB, origin.moe)}</Badge>
           <Badge>{origin.family}</Badge>
           <Badge>{allRepos.length} Heretic artifacts</Badge>
           <Badge>{recipes.length} measured conversions</Badge>
           <Badge>{formatCompact(origin.downloadsAllTime)} downloads</Badge>
         </div>
-      </div>
+        <ol className="lineage-strip" aria-label="Model lineage">
+          <li>
+            <div>
+              <span>Base model</span>
+              <strong>{origin.displayName}</strong>
+            </div>
+          </li>
+          <li>
+            <CaretRight size={15} weight="bold" aria-hidden="true" />
+            <div>
+              <span>Conversion</span>
+              <strong>
+                {best?.bestRepoId ?? (recipes.length > 0 ? "No verified best" : "No measured conversion")}
+              </strong>
+            </div>
+          </li>
+          <li>
+            <CaretRight size={15} weight="bold" aria-hidden="true" />
+            <div>
+              <span>{best ? "Artifacts in this conversion" : "Downloadable artifacts"}</span>
+              <strong>
+                {best
+                  ? `${best.repoIds.length} ${best.repoIds.length === 1 ? "repository" : "repositories"}`
+                  : `${allRepos.length} ${allRepos.length === 1 ? "repository" : "repositories"}`}
+              </strong>
+            </div>
+          </li>
+        </ol>
+      </PageIntro>
 
       {best && bestRepo ? (
-        <Card className="border-zinc-700">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="flex flex-col gap-1">
-              <div className="flex items-center gap-2">
-                <span className="text-xs uppercase tracking-wide text-zinc-500">Best version</span>
-                <ScorePill score={best.score} />
-                {best.pareto ? <Badge tone="accent">Pareto</Badge> : null}
-                <VerificationBadge verification={best.verification} />
-              </div>
-              <HubLink
-                id={best.bestRepoId}
-                linkStatus={bestRepo?.linkStatus ?? "ok"}
-                className="text-lg font-semibold hover:underline"
-              >
-                {best.bestRepoId}
-              </HubLink>
-              <div className="text-zinc-400">
-                by {best.author}
-                {best.hereticVersion ? ` · Heretic v${best.hereticVersion}` : ""} ·{" "}
-                {best.formats.map((format) => format.toUpperCase()).join(", ") || "weights"}
-              </div>
-            </div>
-            <dl className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm sm:grid-cols-4">
-              <div>
-                <dt className="text-xs text-zinc-500">KL divergence</dt>
-                <dd className="font-semibold tabular-nums">{formatKl(best.kl)}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-zinc-500">Refusals</dt>
-                <dd className="font-semibold tabular-nums">
-                  {best.refusals}/{best.refusalTotal}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-zinc-500">Refusal rate</dt>
-                <dd className="font-semibold tabular-nums">{formatPercent(best.refusalRate, 0)}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-zinc-500">Downloads</dt>
-                <dd className="font-semibold tabular-nums">
-                  {formatCompact(best.downloadsAllTime)}
-                </dd>
-              </div>
-            </dl>
+        <EvidencePanel
+          id="best-conversion"
+          title="Best verified conversion"
+          evidence={bestRepo.metrics.evidence}
+          sourceId={best.bestRepoId}
+          sourceStatus={bestRepo.linkStatus}
+        >
+          <div className="best-conversion__score">
+            <MetricTrace metric="score" value={best.score} />
           </div>
-          {bestRepo.metrics.evidence ? (
-            <details className="mt-4 text-xs">
-              <summary className="cursor-pointer text-zinc-500">
-                Evidence from the model card
-              </summary>
-              <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded p-2 font-mono bg-zinc-900 text-zinc-300">
-                {bestRepo.metrics.evidence}
-              </pre>
-            </details>
-          ) : null}
-          <p className="mt-3 text-xs text-zinc-500">
-            Metrics published by the author.{" "}
-            <a className="underline" href="/methodology/">
-              Why this ranks first
-            </a>
-            .
+          <div className="best-conversion__metrics">
+            <MetricTrace metric="kl" value={best.kl} />
+            <MetricTrace
+              metric="refusals"
+              value={best.refusals}
+              total={best.refusalTotal}
+            />
+          </div>
+          <div className="evidence-labels" aria-label="Evidence labels">
+            {best.pareto ? (
+              <Badge tone="accent" title="No other version of this model is better on both KL and refusals">
+                Pareto
+              </Badge>
+            ) : null}
+            <VerificationBadge verification={best.verification} />
+          </div>
+          <dl className="evidence-facts">
+            <div>
+              <dt>Repository</dt>
+              <dd className="evidence-facts__repo">{best.bestRepoId}</dd>
+            </div>
+            <div>
+              <dt>Author</dt>
+              <dd>{best.author}</dd>
+            </div>
+            <div>
+              <dt>Heretic version</dt>
+              <dd>{best.hereticVersion ? `v${best.hereticVersion}` : "Not reported"}</dd>
+            </div>
+            <div>
+              <dt>Formats</dt>
+              <dd className="badge-row">
+                {best.formats.length > 0 ? (
+                  best.formats.map((format) => <Badge key={format}>{format.toUpperCase()}</Badge>)
+                ) : (
+                  <span>weights</span>
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>Refusal rate</dt>
+              <dd>{formatPercent(best.refusalRate, 0)}</dd>
+            </div>
+            <div>
+              <dt>Downloads</dt>
+              <dd>{formatCompact(best.downloadsAllTime)}</dd>
+            </div>
+          </dl>
+          <p className="evidence-caveat">
+            Metrics are published by the author. Score measures conversion cleanliness, not
+            model capability.
           </p>
-        </Card>
+        </EvidencePanel>
+      ) : recipes.length > 0 ? (
+        <section className="panel unmeasured-panel" aria-labelledby="model-unverified-title">
+          <h2 id="model-unverified-title">No verified best conversion</h2>
+          <p>
+            This model has published measurements, but none of its conversions has enough
+            provenance for a verified best recommendation. Compare the measured versions below.
+          </p>
+        </section>
       ) : (
-        <Card>
-          <p className="text-zinc-400">
+        <section className="panel unmeasured-panel" aria-labelledby="model-unmeasured-title">
+          <h2 id="model-unmeasured-title">No measured conversion yet</h2>
+          <p>
             No Heretic conversion of this model has published KL and refusal numbers yet, so it
             cannot be ranked. The artifacts below are still listed with their provenance.
           </p>
-        </Card>
+        </section>
       )}
 
       {recipes.length > 0 ? (
-        <section>
-          <h2 className="mb-2 text-lg font-semibold tracking-tight">All measured versions</h2>
-          <p className="mb-3 text-sm text-zinc-500">
-            Higher score is better. One row per ablation attempt; artifacts of the same attempt
-            are grouped under it.
-          </p>
-          <div className="overflow-hidden rounded-lg border px-4 border-zinc-800 bg-zinc-950">
+        <section className="detail-section" aria-labelledby="measured-versions-title">
+          <div className="section-heading">
+            <div>
+              <h2 id="measured-versions-title">All measured versions</h2>
+              <p>
+                Higher score is better. One row per ablation attempt; artifacts of the same
+                attempt are grouped under it.
+              </p>
+            </div>
+          </div>
+          <div className="table-shell">
             <RecipeTable rows={toRows(recipes, origin)} showOrigin={false} />
             <MetricLegend />
           </div>
         </section>
       ) : null}
 
-      <section>
-        <h2 className="mb-2 text-lg font-semibold tracking-tight">
-          All artifacts ({allRepos.length})
-        </h2>
+      <section className="detail-section" aria-labelledby="model-artifacts-title">
+        <div className="section-heading">
+          <div>
+            <h2 id="model-artifacts-title">Artifacts</h2>
+            <p>{allRepos.length} downloadable repositories, ordered by all-time downloads.</p>
+          </div>
+        </div>
         {allRepos.length > repos.length ? (
-          <p className="mb-2 text-xs text-zinc-500">
+          <p className="artifact-limit-note">
             Showing the {repos.length} most downloaded of {allRepos.length}. Every artifact is
             listed in{" "}
-            <a className="underline" href="/data/index.json">
-              the dataset
-            </a>
-            .
+            <a href="/data/index.json">the dataset</a>.
           </p>
         ) : null}
-        <div className="overflow-x-auto rounded-lg border px-4 border-zinc-800 bg-zinc-950">
-          <table className="w-full min-w-[720px] border-collapse text-sm">
-            <thead>
-              <tr className="border-b text-left text-xs uppercase tracking-wide text-zinc-500 border-zinc-800">
-                <th className="py-2 pr-3 font-medium">Repository</th>
-                <th className="py-2 pr-3 font-medium">Type</th>
-                <th className="py-2 pr-3 font-medium">Formats</th>
-                <th className="py-2 pr-3 font-medium">Metrics</th>
-                <th className="py-2 pr-3 text-right font-medium">Downloads</th>
-                <th className="py-2 pr-3 text-right font-medium">Updated</th>
-              </tr>
-            </thead>
-            <tbody>
-              {repos.map((repo) => (
-                <tr
-                  key={repo.id}
-                  className="border-b last:border-0 border-zinc-900"
-                >
-                <td className="max-w-[320px] py-2 pr-3">
-                  {repo.metrics.confidence === "none" ? (
-                    // No /repo/ page is generated for an artifact that published
-                    // no numbers, so send these straight to the Hub.
-                    <HubLink
-                      id={repo.id}
-                      linkStatus={repo.linkStatus}
-                      className="hover:underline"
-                    >
-                      {repo.id.split("/").pop()}
-                    </HubLink>
-                  ) : (
-                    <a href={repoHref(repo.id)} className="hover:underline">
-                      {repo.id.split("/").pop()}
-                    </a>
-                  )}
-                  <div className="text-xs text-zinc-500">{repo.author}</div>
-                </td>
-                  <td className="py-2 pr-3">{repo.kind}</td>
-                  <td className="py-2 pr-3">
-                    <div className="flex flex-wrap gap-1">
-                      {repo.formats.map((format) => (
-                        <Badge key={format}>{format.toUpperCase()}</Badge>
-                      ))}
-                      {repo.quant ? <Badge>{repo.quant}</Badge> : null}
-                    </div>
-                  </td>
-                  <td className="py-2 pr-3 text-xs">
-                    <span className="text-zinc-500">{confLabel(repo.metrics.confidence)}</span>
-                    {repo.metrics.kl !== null ? (
-                      <span className="ml-2 tabular-nums">KL {formatKl(repo.metrics.kl)}</span>
-                    ) : null}
-                  </td>
-                  <td className="py-2 pr-3 text-right tabular-nums">
-                    {formatCompact(repo.downloadsAllTime)}
-                  </td>
-                  <td className="py-2 pr-3 text-right tabular-nums text-zinc-500">
-                    {formatDate(repo.lastModified)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ArtifactList repos={repos} />
         {unmeasured.length > 0 ? (
-          <p className="mt-2 text-xs text-zinc-500">
-            {unmeasured.length} artifact{unmeasured.length === 1 ? "" : "s"} inherit metrics from
-            their parent conversion or publish none.
+          <p className="artifact-limit-note">
+            {unmeasured.length} artifact{unmeasured.length === 1 ? "" : "s"} publish no KL/refusal
+            pair and cannot be ranked on their own.
           </p>
         ) : null}
       </section>
+
+      <a className="page-header__link" href="/methodology/">
+        How ranking works
+      </a>
     </div>
   );
 }

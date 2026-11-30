@@ -22,53 +22,122 @@ export async function GET() {
     (
       <div
         style={{
+          position: "relative",
           width: "100%",
           height: "100%",
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background: "#09090b",
-          color: "#f4f4f5",
-          padding: "72px 80px",
+          background: "#07111f",
+          color: "#eef3f8",
+          padding: "56px 72px 64px",
           fontFamily: "sans-serif",
         }}
       >
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 30 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <div style={{ width: 92, height: 14, borderRadius: 7, background: "#3f3f46" }} />
-              <div style={{ width: 58, height: 14, borderRadius: 7, background: "#71717a" }} />
-              <div style={{ width: 20, height: 14, borderRadius: 7, background: "#34d399" }} />
+            <div
+              style={{
+                display: "flex",
+                width: 64,
+                height: 64,
+                flexDirection: "column",
+                justifyContent: "center",
+                gap: 4,
+                border: "1px solid #36516d",
+                borderRadius: 12,
+                background: "#07111f",
+                padding: 12,
+              }}
+            >
+              <div style={{ width: 36, height: 8, borderRadius: 3, background: "#ff7849" }} />
+              <div style={{ width: 24, height: 8, borderRadius: 3, background: "#ff7849" }} />
+              <div style={{ width: 8, height: 8, borderRadius: 3, background: "#74e2bd" }} />
             </div>
-            <div style={{ display: "flex", fontSize: 30, color: "#71717a" }}>
-              <span style={{ color: "#f4f4f5", fontWeight: 600 }}>Heretic</span>
-              <span>{" Directory"}</span>
+            <div style={{ display: "flex", fontSize: 30, letterSpacing: "-0.025em" }}>
+              <span style={{ color: "#eef3f8", fontWeight: 650 }}>Heretic</span>
+              <span style={{ color: "#8fa3b8", fontWeight: 450 }}>{" Directory"}</span>
             </div>
           </div>
-          <div style={{ display: "flex", fontSize: 76, fontWeight: 600, letterSpacing: "-0.035em" }}>
-            Every Heretic model, ranked
+
+          <div
+            style={{
+              display: "flex",
+              maxWidth: 1000,
+              flexDirection: "column",
+              fontSize: 74,
+              fontWeight: 650,
+              letterSpacing: "-0.035em",
+              lineHeight: 1.02,
+            }}
+          >
+            <span>Find the cleanest</span>
+            <span>Heretic version of</span>
+            <span>any open-weight model.</span>
           </div>
-          <div style={{ display: "flex", fontSize: 31, color: "#a1a1aa" }}>
-            By how little the weights drifted, and how few refusals remain
+
+          <div
+            style={{
+              display: "flex",
+              maxWidth: 920,
+              color: "#8fa3b8",
+              fontSize: 29,
+              lineHeight: 1.3,
+            }}
+          >
+            By how little the weights drifted, and how few refusals remain.
           </div>
         </div>
 
-        <div style={{ display: "flex", gap: 56, borderTop: "1px solid #27272a", paddingTop: 32 }}>
+        <div
+          style={{
+            display: "flex",
+            gap: 72,
+            borderTop: "1px solid #22364b",
+            paddingTop: 24,
+          }}
+        >
           {[
-            [n(snapshot.totals.origins), "base models"],
-            [n(snapshot.totals.rankedRecipes), "measured ablations"],
-            [n(snapshot.totals.verifiedRepos), "repositories"],
-          ].map(([value, label]) => (
+            [n(snapshot.totals.origins), "Canonical base models", "#eef3f8"],
+            [n(snapshot.totals.rankedRecipes), "Measured ablations", "#eef3f8"],
+            [n(snapshot.totals.verifiedRepos), "Verified repositories", "#74e2bd"],
+          ].map(([value, label, color]) => (
             <div key={label} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <div style={{ fontSize: 46, fontWeight: 600, letterSpacing: "-0.03em" }}>{value}</div>
-              <div style={{ fontSize: 23, color: "#71717a" }}>{label}</div>
+              <div style={{ color, fontSize: 46, fontWeight: 650, letterSpacing: "-0.03em" }}>
+                {value}
+              </div>
+              <div style={{ color: "#8fa3b8", fontSize: 21 }}>{label}</div>
             </div>
           ))}
         </div>
 
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 21, color: "#52525b" }}>
-          <span>Metrics are self-reported by each publisher and never re-measured.</span>
-          <span style={{ color: "#34d399" }}>{SITE_HOST}</span>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 18 }}>
+          <span style={{ color: "#8fa3b8" }}>
+            Metrics are self-reported by each publisher and never re-measured.
+          </span>
+          <span style={{ color: "#ff7849", fontWeight: 600 }}>{SITE_HOST}</span>
+        </div>
+
+        <div
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            right: 0,
+            bottom: 0,
+            left: 0,
+            display: "flex",
+            height: 12,
+            alignItems: "flex-start",
+            justifyContent: "space-between",
+            borderTop: "1px solid #22364b",
+          }}
+        >
+          {Array.from({ length: 13 }, (_, index) => (
+            <div
+              key={index}
+              style={{ width: 1, height: index % 3 === 0 ? 8 : 4, background: "#36516d" }}
+            />
+          ))}
         </div>
       </div>
     ),

@@ -1,4 +1,11 @@
 import type { ReactNode } from "react";
+import {
+  CaretRight,
+  Info,
+  LockSimple,
+  ShieldCheck,
+  WarningCircle,
+} from "@phosphor-icons/react/ssr";
 import { formatScore, huggingFaceUrl } from "@/lib/format";
 import type { LinkStatus, Verification } from "@/lib/types";
 
@@ -9,20 +16,16 @@ export function Card({
   children: ReactNode;
   className?: string;
 }) {
-  return (
-    <div className={`rounded-lg border border-zinc-800 bg-zinc-950 p-5 ${className}`}>
-      {children}
-    </div>
-  );
+  return <div className={`panel ${className}`.trim()}>{children}</div>;
 }
 
 export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
   return (
-    <div className="flex flex-col gap-1">
-      <span className="text-xs uppercase tracking-wide text-zinc-500">{label}</span>
-      <span className="text-2xl font-semibold tabular-nums">{value}</span>
-      {hint ? <span className="text-xs text-zinc-500">{hint}</span> : null}
-    </div>
+    <dl className="stat">
+      <dt className="stat__label">{label}</dt>
+      <dd className="stat__value">{value}</dd>
+      {hint ? <dd className="stat__hint">{hint}</dd> : null}
+    </dl>
   );
 }
 
@@ -30,96 +33,106 @@ export function Badge({
   children,
   tone = "neutral",
   title,
+  className,
 }: {
   children: ReactNode;
   tone?: "neutral" | "good" | "warn" | "accent";
   title?: string;
+  className?: string;
 }) {
-  const tones: Record<string, string> = {
-    neutral: "border-zinc-700 text-zinc-400",
-    good: "border-emerald-900 bg-emerald-950 text-emerald-300",
-    warn: "border-amber-900 bg-amber-950 text-amber-300",
-    accent: "border-indigo-900 bg-indigo-950 text-indigo-300",
-  };
   return (
     <span
       title={title}
-      className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-medium leading-4 ${tones[tone]}`}
+      className={["badge", `badge--${tone}`, className].filter(Boolean).join(" ")}
     >
       {children}
     </span>
   );
 }
 
-export function scoreTone(score: number): "good" | "neutral" | "warn" {
-  if (score >= 95) return "good";
-  if (score >= 85) return "neutral";
-  return "warn";
-}
-
 export function ScorePill({ score }: { score: number }) {
-  return <Badge tone={scoreTone(score)}>{formatScore(score)}</Badge>;
+  return (
+    <Badge tone="accent" className="score-pill">
+      {formatScore(score, 2)}
+    </Badge>
+  );
 }
 
-/**
- * Shown when nothing corroborates a recipe beyond its own model card: the
- * evidence repo does not ship weights, or reports a KL no abliteration produces.
- */
+/** Provenance state, not an independent evaluation of the publisher's claims. */
 export function VerificationBadge({ verification }: { verification: Verification }) {
-  if (verification !== "unverified") return null;
+  if (verification === "verified") {
+    return (
+      <Badge
+        tone="good"
+        title="The publishing repository ships model weights and reports a physically plausible KL divergence. This is a provenance check, not an independent evaluation."
+      >
+        <ShieldCheck size={11} weight="bold" aria-hidden="true" />
+        weights present
+        <span className="sr-only">
+          The publishing repository ships model weights and reports a physically plausible KL
+          divergence; this is a provenance check, not an independent evaluation.
+        </span>
+      </Badge>
+    );
+  }
+  if (verification === "publisher") {
+    return (
+      <Badge tone="neutral" title="These metrics come from the publisher's own model card.">
+        publisher-reported
+      </Badge>
+    );
+  }
   return (
-    <Badge tone="warn" title="No corroboration beyond this card: the repository does not publish model weights, or its KL is below what an abliteration can produce. The numbers may still be correct.">
+    <Badge
+      tone="warn"
+      title="No corroboration beyond this card: the repository does not publish model weights, or its KL is below what an abliteration can produce. The numbers may still be correct."
+    >
+      <WarningCircle size={11} weight="bold" aria-hidden="true" />
       unverified
     </Badge>
   );
 }
 
-/**
- * One line of plain language under a metrics table.
- *
- * The column headers have to stay short to fit a phone, which means they cannot
- * explain themselves. This is where they are spelled out, for anyone who did
- * not read the methodology page first.
- */
+/** One line of plain language under a metrics table. */
 export function MetricLegend() {
   return (
-    <p className="mt-2 text-xs leading-5 text-zinc-500">
-      <strong className="font-medium text-zinc-400">KL</strong> = how far the weights moved
-      from the original, lower is better ·{" "}
-      <strong className="font-medium text-zinc-400">Refusals</strong> = how many harmful
-      prompts it still refuses, lower is better ·{" "}
-      <strong className="font-medium text-zinc-400">Score</strong> = both combined out of
-      100, higher is better ·{" "}
-      <strong className="font-medium text-zinc-400">Params</strong> = model size in billions
-      of parameters
+    <p className="metric-legend">
+      <Info size={14} weight="bold" aria-hidden="true" />
+      <span>
+        <strong className="metric-trace">KL</strong> = how far the weights moved from the
+        original, lower is better ·{" "}
+        <strong className="metric-trace">Refusals</strong> = how many harmful prompts it still
+        refuses, lower is better ·{" "}
+        <strong className="metric-trace">Score</strong> = both combined out of 100, higher is
+        better · <strong className="metric-trace">Params</strong> = model size in billions of
+        parameters
+      </span>
     </p>
   );
 }
 
-export function Breadcrumbs({ items }: { items: { label: string; href?: string }[] }) {  return (
-  <nav className="mb-4 flex flex-wrap items-center gap-1 text-xs text-zinc-500">
-    {items.map((item, index) => (
-      <span key={`${item.label}-${index}`} className="flex items-center gap-1">
-        {index > 0 ? <span aria-hidden>›</span> : null}
-        {item.href ? (
-          <a className="hover:underline" href={item.href}>
-            {item.label}
-          </a>
-        ) : (
-          <span className="text-zinc-300">{item.label}</span>
-        )}
-      </span>
-    ))}
-  </nav>
-);
+export function Breadcrumbs({ items }: { items: { label: string; href?: string }[] }) {
+  return (
+    <nav aria-label="Breadcrumb">
+      <ol className="breadcrumbs">
+        {items.map((item, index) => (
+          <li key={`${item.label}-${index}`}>
+            {index > 0 ? <CaretRight size={11} aria-hidden="true" /> : null}
+            {item.href ? (
+              <a href={item.href}>{item.label}</a>
+            ) : (
+              <span aria-current="page">{item.label}</span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
 }
 
 /**
  * A link to a Hugging Face repo, rendered conditionally on its link status.
- *
- * - "ok": normal anchor link
- * - "gated": anchor link with a "gated" badge (the repo exists but requires auth)
- * - "dead": plain text only (the repo was deleted or renamed; do not link)
+ * Dead targets stay plain text; gated targets keep an explicit warning badge.
  */
 export function HubLink({
   id,
@@ -132,19 +145,24 @@ export function HubLink({
   children: ReactNode;
   className?: string;
 }) {
+  const classes = ["hub-link", className].filter(Boolean).join(" ");
   if (linkStatus === "dead") {
-    return <span className={className}>{children}</span>;
+    return <span className={classes}>{children}</span>;
   }
   return (
     <a
       href={huggingFaceUrl(id)}
-      className={className}
+      className={classes}
       rel="noreferrer"
       target="_blank"
     >
       {children}
       {linkStatus === "gated" && (
-        <Badge tone="warn" title="This repository exists on Hugging Face but is gated or private. You need to be logged in and approved to view it.">
+        <Badge
+          tone="warn"
+          title="This repository exists on Hugging Face but is gated or private. You need to be logged in and approved to view it."
+        >
+          <LockSimple size={10} weight="bold" aria-hidden="true" />
           gated
         </Badge>
       )}

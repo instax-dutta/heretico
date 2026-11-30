@@ -59,11 +59,20 @@ async function get(pathname) {
 
 try {
   const checks = [
-    ["/", ["Find the best Heretic version", "Cleanest conversions"]],
+    [
+      "/",
+      [
+        "Find the cleanest Heretic version",
+        "Cleanest conversions",
+        "Browse by model family",
+        "What these numbers can and cannot say",
+        "Plain-language glossary",
+      ],
+    ],
     ["/leaderboard/", ["Leaderboard", "ranked conversions", "KL"]],
     ["/models/", ["Models", "Best score"]],
-    ["/families/", ["Families", "ranked conversions"]],
-    ["/methodology/", ["Methodology", "The score", "Pareto"]],
+    ["/families/", ["Model families", "ranked conversions"]],
+    ["/methodology/", ["How ranking works", "The score", "Pareto"]],
   ];
 
   for (const [url, needles] of checks) {
@@ -72,6 +81,15 @@ try {
     for (const needle of needles) {
       assert(body.includes(needle), `${url} is missing "${needle}"`);
     }
+  }
+
+  for (const url of ["/", "/methodology/"]) {
+    const { body } = await get(url);
+    assert(body.includes("With gratitude to p-e-w"), `${url} is missing the farewell notice`);
+    assert(
+      body.includes("https://github.com/p-e-w/heretic/issues/601"),
+      `${url} is missing the farewell notice link`,
+    );
   }
 
   const dataResponse = await fetch(`${base}/data/index.json`);
@@ -84,7 +102,7 @@ try {
   assert(rankedOrigin, "no ranked origin to smoke test");
   const originPage = await get(`/models/${rankedOrigin.id.toLowerCase()}/`);
   assert(originPage.status === 200, `model page returned ${originPage.status}`);
-  assert(originPage.body.includes("Best version"), "model page is missing the best version block");
+  assert(originPage.body.includes("Best verified conversion"), "model page is missing the best conversion block");
   assert(
     originPage.body.includes(rankedOrigin.displayName),
     "model page does not render the model name",

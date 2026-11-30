@@ -15,6 +15,13 @@ Pure domain logic and the build-time dataset loader.
 - `snapshot.ts` — assembles the published snapshot from raw crawl data
 - `dataset.ts` — server-only loader for `data/snapshot.json`
 - `format.ts` — display formatting
+- `metric-trace.ts` — bounded, finite, null-safe bar percentages for KL, refusals
+  and score; non-finite inputs are unavailable, and UI components consume these
+  helpers instead of re-deriving measurement math
+- `directory.ts`: deterministic directory search and 24-row pagination
+- `explorer.ts`: full-index load state, HTTP reading and measured-origin state
+- `artifact-title.ts`: human-readable artifact titles with real-field fallbacks
+- `navigation.ts` — pathname matching for active shell-navigation sections
 - `site.ts` — the canonical origin, the only place the domain is written. Every
   consumer (canonical tags, sitemap, robots.txt, JSON-LD, the OG card, llms.txt)
   imports it; `verify/seo.mjs` asserts they agree, because a stale or
@@ -44,6 +51,17 @@ Pure domain logic and the build-time dataset loader.
   it. Two chains of tiebreaks means a leaderboard that reads 17, 19, 18.
 - `query.DEFAULT_QUERY` and `parseQuery` are the only definition of filter
   defaults.
+- `navigation.isActiveRoute` normalizes trailing slashes, keeps `/` exact, and
+  matches descendants only on a path-segment boundary so `/models-archive/`
+  never activates `/models/`.
+- `explorer.queryForIndex` applies requested filters only in the ready state;
+  loading and failed states retain defaults. `readClientIndex` validates the
+  schema, required arrays and expected full-index counts before a payload can
+  become ready. `originHasMeasurements` uses `rankedCount`/`recipeCount`, never
+  `bestScore === null`.
+- `artifactTitle` humanizes resolved origin/model identity, names available formats,
+  and uses the structured quant or a real repository-name quant signal before author
+  and readable fallbacks. It never fabricates missing fields.
 - `LinkStatus` on `RepoRecord`, `Origin` and `Recipe` reflects the last crawl's
   HEAD check of the HF link target. `RepoRecord.linkStatus` defaults to "ok"
   for crawled repos (they existed when crawled); `Origin.linkStatus` defaults

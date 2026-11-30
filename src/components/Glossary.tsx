@@ -90,7 +90,7 @@ export function Glossary({
     <details className="group rounded-lg border border-zinc-800 bg-zinc-950">
       <summary className="cursor-pointer list-none px-5 py-4 text-sm font-medium text-zinc-200 hover:text-zinc-50">
         {title}
-        <span className="ml-2 text-xs font-normal text-zinc-500 group-open:hidden">
+        <span className="ml-2 text-xs font-normal text-ink-muted group-open:hidden">
           {entries.length} terms
         </span>
       </summary>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BookOpen } from "@phosphor-icons/react/ssr";
 import { Glossary } from "@/components/Glossary";
 import { LeaderboardExplorer } from "@/components/LeaderboardExplorer";
 import { getLeaderboardRows, getSnapshot } from "@/lib/dataset";
@@ -7,7 +8,7 @@ import { compareLeaderboardRows } from "@/lib/query";
 export const metadata: Metadata = {
   title: "Leaderboard",
   description:
-    "Ranked Heretic conversions across every model family, filterable by family, parameter class, format, artifact type and Heretic version. Sorted by KL divergence and refusal rate.",
+    "Compare published Heretic conversions by weight drift and remaining refusals. One row is one ablation attempt, so extra quant files cannot climb the list.",
   alternates: { canonical: "/leaderboard/" },
 };
 
@@ -23,25 +24,31 @@ export default function LeaderboardPage() {
     .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Leaderboard</h1>
-        <p className="max-w-3xl text-zinc-400">
-          Every published abliteration, ranked by how little it damaged the model (KL) and how
-          few refusals are left. One row is one ablation attempt, not one repository: a
-          conversion and its GGUF and MLX files share a score, so uploading more quant files
-          cannot climb the list.
+    <div className="explorer-page">
+      <header className="page-header">
+        <h1>Leaderboard</h1>
+        <p>
+          Compare published Heretic conversions by weight drift and remaining refusals. One row is
+          one ablation attempt, so extra quant files cannot climb the list. Only ranked conversions
+          with both metrics appear by default.
         </p>
+        <a className="page-header__link" href="#glossary">
+          <BookOpen size={15} weight="bold" aria-hidden="true" />
+          How to read these results
+        </a>
       </header>
-
-      <Glossary title="What the columns and badges mean" />
 
       <LeaderboardExplorer
         initialRows={initialRows}
         families={snapshot.families.map((family) => ({ slug: family.slug, label: family.label }))}
         versions={versions}
-        total={ranked.length}
+        total={rows.length}
+        totalOrigins={snapshot.origins.length}
       />
+
+      <div id="glossary" className="explorer-glossary">
+        <Glossary title="Column and evidence glossary" />
+      </div>
     </div>
   );
 }
