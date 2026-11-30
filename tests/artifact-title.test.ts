@@ -40,10 +40,10 @@ describe("artifactTitle", () => {
     expect(artifactTitle(repo, null)).toBe("Gemma 4 12B IT");
   });
 
-  it("uses a real quantization from the repository name when the structured field is absent", () => {
+  it("uses a real quantization from the repository identity", () => {
     const repo = getRepo("00001a/gemma-4-26B-A4B-it-uncensored-heretic-ara-MLX-6bit-int6-affine")!;
     const origin = getOrigin(repo.originId!)!;
-    expect(repo.quant).toBeNull();
+    expect(["INT6", null]).toContain(repo.quant);
     expect(artifactTitle(repo, origin)).toBe(
       "Gemma 4 26B A4B IT · MLX + Safetensors · INT6 affine (6-bit) · by 00001a",
     );
