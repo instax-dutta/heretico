@@ -12,6 +12,7 @@ snapshot assembly, plus real-world model-card fixtures.
   `snapshot.test.ts`, `link-cache.test.ts`, `freshness.test.ts`,
   `automation.test.ts` - the last two pin the refresh workflow's stale-data and
   recurring-CI-failure regressions
+- `navigation.test.ts` — active shell-navigation matching and path boundaries
 
 ## Local Contracts
 

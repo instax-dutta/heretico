@@ -2,11 +2,15 @@
 
 ## Purpose
 
-Shared UI: tables, badges and the two interactive explorers (leaderboard and
-model directory) that filter the snapshot in the browser.
+Shared UI: application shell, tables, badges and the two interactive explorers
+(leaderboard and model directory) that filter the snapshot in the browser.
 
 ## Ownership
 
+- `SiteHeader.tsx` — client shell header, active navigation, mobile disclosure
+  and global model search
+- `SiteFooter.tsx` — methodology, source, refresh and independence links
+- `SearchForm.tsx` — accessible GET search against `/models/?q=`
 - `ui.tsx` — primitives (Card, Stat, Badge, ScorePill, VerificationBadge,
   Breadcrumbs, MetricLegend, HubLink)
 - `RecipeTable.tsx` — ranked table, safe in server and client trees
@@ -29,6 +33,12 @@ model directory) that filter the snapshot in the browser.
 - **Link with `<a href>`, not `next/link`.** The export prunes the App
   Router's RSC payloads; a `<Link>` would prefetch files that no longer
   exist and fall back to a full navigation anyway, with a console error.
+- `SiteHeader` is the shell's only client component unless interaction requires
+  it. Active sections use `lib/navigation.isActiveRoute`; the mobile disclosure
+  exposes `aria-expanded` and `aria-controls`.
+- Use `@phosphor-icons/react` in client components and its `/ssr` entry in
+  server-safe shared modules. Icons are decorative unless they carry the only
+  label, and must not be replaced with hand-written SVG or Unicode glyphs.
 - External Hugging Face links use `HubLink` from `ui.tsx`, never raw
   `huggingFaceUrl()` anchors. `HubLink` renders plain text for dead targets
   (`linkStatus === "dead"`) and a labelled link for gated ones
@@ -41,18 +51,23 @@ model directory) that filter the snapshot in the browser.
 - No `dark:` variant. The site is dark-only, so an element carries its dark value
   directly; see `src/app/AGENTS.md`.
 - Interactive rows and controls need a visible hover *and* a visible focus state.
-  Checkbox and radio inputs take `accent-emerald-400` so they do not render as
-  OS defaults against the dark surface.
+  Checkbox and radio inputs take `accent-[var(--verified)]` so they do not render
+  as OS defaults against the dark surface.
 - Filter rows wrap by content, not by a fixed grid: checkboxes use
   `whitespace-nowrap` so a label never breaks across two lines at 390px.
 
 ## Work Guidance
 
 - Keep controls accessible: labels, `type="search"`, disabled pagination buttons.
+- Compose shared primitives from the semantic classes in `app/globals.css`;
+  preserve every export and the `HubLink` dead/gated behavior.
 - Table columns must match the definitions on the methodology page.
 - Do not add charting or design-system dependencies yet.
 
 ## Verification
 
+- `npm run typecheck`
 - `npm run build`
+- `node scripts/verify/static.mjs`
+- `node scripts/verify/security.mjs`
 - `node scripts/verify/app-smoke.mjs`

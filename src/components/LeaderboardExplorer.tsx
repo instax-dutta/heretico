@@ -222,7 +222,7 @@ export function LeaderboardExplorer({
           <label className="flex cursor-pointer items-center gap-2 whitespace-nowrap">
             <input
               type="checkbox"
-              className="accent-emerald-400"
+              className="accent-[var(--verified)]"
               checked={query.hasBenchmarks}
               onChange={(event) => patch({ hasBenchmarks: event.target.checked })}
             />
@@ -231,7 +231,7 @@ export function LeaderboardExplorer({
           <label className="flex cursor-pointer items-center gap-2 whitespace-nowrap">
             <input
               type="checkbox"
-              className="accent-emerald-400"
+              className="accent-[var(--verified)]"
               checked={!query.rankedOnly}
               onChange={(event) => patch({ rankedOnly: !event.target.checked })}
             />

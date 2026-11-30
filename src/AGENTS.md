@@ -22,7 +22,9 @@ and pure logic for parsing, classification, scoring and querying.
 ## Work Guidance
 
 - Prefer editing an existing module over adding a new one.
-- Keep the dependency list small: `yaml` is the only non-framework runtime dependency.
+- Keep the dependency list small: `yaml` and `@phosphor-icons/react` are the only
+  non-framework runtime dependencies. Phosphor is the single icon family; do not
+  hand-roll SVG icons.
 - Any behaviour change to scoring, filters or parsing starts as a failing test in `tests/`.
 
 ## Verification
