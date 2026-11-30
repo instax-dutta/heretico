@@ -1324,6 +1324,11 @@
     color: var(--accent);
   }
 
+  .trust-section summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -4px;
+  }
+
   .trust-section details[open] summary {
     border-bottom: 1px solid var(--line);
   }

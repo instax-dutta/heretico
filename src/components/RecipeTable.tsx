@@ -86,6 +86,13 @@ export function RecipeTable({
                   Model
                 </th>
               ) : null}
+              <th
+                scope="col"
+                className="recipe-number"
+                title="KL and refusals combined, weighted equally, out of 100. Higher is better."
+              >
+                Score
+              </th>
               <th scope="col" className="recipe-number" title="Model size in billions of parameters">
                 Params
               </th>
@@ -102,13 +109,6 @@ export function RecipeTable({
                 title="How many of the publisher's harmful prompts the model still refuses. Lower is better."
               >
                 Refusals
-              </th>
-              <th
-                scope="col"
-                className="recipe-number"
-                title="KL and refusals combined, weighted equally, out of 100. Higher is better."
-              >
-                Score
               </th>
               <th scope="col" title="What backs these numbers">
                 Evidence
@@ -142,14 +142,14 @@ export function RecipeTable({
                     </td>
                   ) : null}
                   <td className="recipe-number">
+                    <ScorePill score={recipe.score} />
+                  </td>
+                  <td className="recipe-number">
                     {formatParams(origin.paramsB, origin.paramsActiveB, origin.moe)}
                   </td>
                   <td className="recipe-number">{formatKl(recipe.kl)}</td>
                   <td className="recipe-number">
                     <RefusalValue recipe={recipe} />
-                  </td>
-                  <td className="recipe-number">
-                    <ScorePill score={recipe.score} />
                   </td>
                   <td>
                     <EvidenceLabels recipe={recipe} />

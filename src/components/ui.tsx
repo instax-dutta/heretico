@@ -59,7 +59,7 @@ export function scoreTone(score: number): "good" | "neutral" | "warn" {
 export function ScorePill({ score }: { score: number }) {
   return (
     <Badge tone={scoreTone(score)} className="score-pill">
-      {formatScore(score)}
+      {formatScore(score, 2)}
     </Badge>
   );
 }

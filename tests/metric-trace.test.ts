@@ -9,7 +9,9 @@ describe("klTracePercent", () => {
     [0, 0],
     [10, 100],
     [1000, 100],
-    [Number.POSITIVE_INFINITY, 100],
+    [Number.MAX_VALUE, 100],
+    [Number.POSITIVE_INFINITY, null],
+    [Number.NEGATIVE_INFINITY, null],
   ])("maps %s to %s on the bounded logarithmic track", (value, expected) => {
     expect(klTracePercent(value)).toBe(expected);
   });
@@ -31,12 +33,21 @@ describe("refusalTracePercent", () => {
     [1, -1, null],
     [101, 100, null],
     [Number.POSITIVE_INFINITY, 100, null],
+    [Number.NEGATIVE_INFINITY, 100, null],
     [1, Number.POSITIVE_INFINITY, null],
+    [Number.MAX_VALUE, 1, null],
+    [Number.MAX_VALUE, Number.MAX_VALUE, 100],
     [0, 100, 0],
     [1, 4, 25],
     [100, 100, 100],
   ])("maps %s of %s to %s without inventing a rate", (refusals, total, expected) => {
     expect(refusalTracePercent(refusals, total)).toBe(expected);
+  });
+
+  it("keeps a tiny valid refusal percentage finite and non-zero", () => {
+    const percent = refusalTracePercent(1, Number.MAX_VALUE);
+    expect(Number.isFinite(percent)).toBe(true);
+    expect(percent).toBeGreaterThan(0);
   });
 });
 
@@ -49,7 +60,9 @@ describe("scoreTracePercent", () => {
     [92.5, 92.5],
     [100, 100],
     [150, 100],
-    [Number.POSITIVE_INFINITY, 100],
+    [Number.MAX_VALUE, 100],
+    [Number.POSITIVE_INFINITY, null],
+    [Number.NEGATIVE_INFINITY, null],
   ])("maps %s to %s on the bounded score track", (value, expected) => {
     expect(scoreTracePercent(value)).toBe(expected);
   });

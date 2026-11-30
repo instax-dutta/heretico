@@ -8,7 +8,7 @@ export function FeaturedModel({ row }: { row: LeaderboardRow }) {
   const { recipe, origin } = row;
 
   return (
-    <aside className="model-passport" aria-labelledby="featured-model-title">
+    <section className="model-passport" aria-labelledby="featured-model-title">
       <header className="model-passport__header">
         <div>
           <p className="eyebrow">Best verified conversion</p>
@@ -87,6 +87,6 @@ export function FeaturedModel({ row }: { row: LeaderboardRow }) {
       <p className="model-passport__note">
         Score measures conversion cleanliness, not model capability.
       </p>
-    </aside>
+    </section>
   );
 }

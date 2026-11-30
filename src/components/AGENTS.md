@@ -63,6 +63,10 @@ Shared UI: application shell, tables, badges and the two interactive explorers
   plus screen-reader explanation. Never shorten it back to visible `verified` or
   imply an independent evaluation; the underlying `Verification` domain value
   and ranking semantics stay unchanged.
+- `ScorePill` preserves two-decimal evidence precision. Formatting must not turn
+  a real `99.99` score into `100.0`; scoring and ranking semantics stay unchanged.
+- Glossary metadata uses the semantic muted token. Clipped disclosure panels need
+  an inset `:focus-visible` outline on their summary control.
 - Filter rows wrap by content, not by a fixed grid: checkboxes use
   `whitespace-nowrap` so a label never breaks across two lines at 390px.
 

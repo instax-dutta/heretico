@@ -43,7 +43,7 @@ export default function HomePage() {
             Find the cleanest Heretic version of your model.
           </h1>
           <p className="hero__lede">
-            Search the original model name. We group every published conversion, show the
+            Search the original model name. We group every conversion we discover, show the
             strongest evidence, and explain what the numbers mean.
           </p>
           <div className="hero__search">

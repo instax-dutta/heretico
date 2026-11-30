@@ -2,7 +2,10 @@ import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { FeaturedModel } from "@/components/FeaturedModel";
+import { Glossary } from "@/components/Glossary";
 import { VerificationBadge } from "@/components/ui";
+import { getTopRows } from "@/lib/dataset";
 
 const css = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
 
@@ -61,6 +64,34 @@ describe("shell accessibility contracts", () => {
     const submitFocus = ruleBody(".search-field__submit:focus-visible");
     expect(submitFocus).toMatch(/outline:\s*2px solid/);
     expect(submitFocus).toMatch(/outline-offset:\s*-\d+px/);
+  });
+
+  it("keeps the glossary summary focus ring inside its clipped panel", () => {
+    const focus = ruleBody(".trust-section summary:focus-visible");
+    expect(focus).toMatch(/outline:\s*2px solid var\(--accent\)/);
+    expect(focus).toMatch(/outline-offset:\s*-\d+px/);
+  });
+
+  it("keeps glossary metadata on the passing semantic muted token", () => {
+    const muted = token("ink-muted");
+    const surface = token("surface");
+    expect(muted).toBeDefined();
+    expect(surface).toBeDefined();
+    expect(contrast(muted!, surface!)).toBeGreaterThanOrEqual(4.5);
+
+    const markup = renderToStaticMarkup(
+      createElement(Glossary, { entries: [{ term: "KL", meaning: "Weight movement." }] }),
+    );
+    expect(markup).toContain("text-ink-muted");
+    expect(markup).not.toContain("text-zinc-500");
+  });
+
+  it("uses a nested region for the featured passport instead of a complementary landmark", () => {
+    const row = getTopRows(1)[0];
+    expect(row).toBeDefined();
+    const markup = renderToStaticMarkup(createElement(FeaturedModel, { row }));
+    expect(markup).toContain('<section class="model-passport"');
+    expect(markup).not.toContain("<aside");
   });
 
   it("describes verified provenance without implying independent verification", () => {

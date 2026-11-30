@@ -13,10 +13,12 @@ snapshot assembly, plus real-world model-card fixtures.
   `automation.test.ts` - the last two pin the refresh workflow's stale-data and
   recurring-CI-failure regressions
 - `navigation.test.ts` — active shell-navigation matching and path boundaries
-- `metric-trace.test.ts` — bounded KL/refusal/score bar domains, invalid values
-  and unavailable states
+- `metric-trace.test.ts` — bounded KL/refusal/score bar domains, non-finite and
+  extreme values, invalid values, and unavailable states
+- `recipe-table.test.ts` — two-decimal score evidence and matching desktop/mobile
+  reading order
 - `accessibility.test.ts` — shell scroll offset, control contrast, focus outlines,
-  and provenance-badge wording
+  glossary contrast/focus, nested landmark semantics, and provenance-badge wording
 
 ## Local Contracts
 
