@@ -63,6 +63,7 @@ try {
       "/",
       [
         "Find the cleanest Heretic version",
+        "og.png?v=",
         "Cleanest conversions",
         "Browse by model family",
         "What these numbers can and cannot say",

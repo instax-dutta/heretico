@@ -17,7 +17,8 @@ plus one JSON index for browser-side filtering.
   `ImageResponse`, marked `force-static`. It is a route handler, **not** the
   `opengraph-image` file convention: that emits a cache-busted query string with
   no file behind it, so every share 404s. `scripts/build-og.ts` moves the output
-  to `out/og.png`, which is the path `layout.tsx` advertises.
+  to `out/og.png`, which `layout.tsx` advertises with a `v=` cache-buster that
+  resolves to that real file.
 
 ## Local Contracts
 

@@ -60,11 +60,13 @@ assert(new Set(titles).size === titles.length, "page titles are not unique");
 // A social card and favicon are user-facing surfaces that fail silently: a
 // broken og:image 404s only in someone else's preview, never on the site. The
 // App Router's opengraph-image convention made exactly that mistake, emitting a
-// query-string URL with no file behind it.
+// query-string URL with no file behind it. This site publishes the real file at
+// /og.png and adds its own explicit version query so crawlers refresh the card
+// after a UI or snapshot change; the query is stripped before resolving it.
 const home = readFileSync(path.join(OUT, "index.html"), "utf8");
 const ogImage = /<meta property="og:image" content="([^"]+)"/.exec(home)?.[1];
 assert(ogImage, "homepage declares no og:image");
-assert(!ogImage.includes("?"), `og:image carries a query string and will 404: ${ogImage}`);
+assert(new URL(ogImage).searchParams.has("v"), `og:image has no cache-buster: ${ogImage}`);
 const ogFile = path.join(OUT, decodeURIComponent(new URL(ogImage).pathname));
 assert(existsSync(ogFile), `og:image resolves to no file: ${ogImage}`);
 
