@@ -61,13 +61,15 @@
 - Create: `src/components/QuickPaths.tsx`
 
 **Interfaces:**
-- Consumes: `getSnapshot`, `getTopRows`, `LeaderboardRow`, `Recipe`, `Origin`.
+- Consumes: `getSnapshot`, `getTopRows`, `LeaderboardRow`, `Recipe`, `Origin`, and `.superpowers/sdd/2026-11-30-ui-redesign/visual-direction.md`.
 - Produces: `MetricTrace` for KL/refusal/score real-data bars; `FeaturedModel`; `QuickPaths`; responsive `RecipeTable` with desktop table and mobile rows.
 
+- [ ] Add a focused failing test for `MetricTrace` bar bounds and unavailable values before implementing it.
 - [ ] Rebuild home hero with left-aligned promise, original-model search, plain-language helper, and real top-model evidence panel.
 - [ ] Add compact data summary, three clear discovery paths, top conversions table, family browser, and plain-language trust/glossary sections.
 - [ ] Add `MetricTrace` using actual `kl`, `refusals`, `refusalTotal`, and `score`; no synthetic data.
 - [ ] Make `RecipeTable` responsive: semantic table on desktop, ranked result rows on mobile, consistent evidence labels and safe Hub links.
+- [ ] Update `scripts/verify/app-smoke.mjs` home needles to the intentional new heading/section labels in the same commit.
 - [ ] Verify home content against snapshot and run `npm run build` plus `app-smoke`.
 
 ### Task 3: Leaderboard and model explorers
@@ -82,7 +84,7 @@
 - Create: `src/components/ResultSummary.tsx`
 
 **Interfaces:**
-- Consumes: existing query types/helpers, `Origin`, `LeaderboardRow`, `SIZE_CLASSES`.
+- Consumes: existing query types/helpers, `Origin`, `LeaderboardRow`, `SIZE_CLASSES`, and `.superpowers/sdd/2026-11-30-ui-redesign/visual-direction.md`.
 - Produces: shared accessible filter controls, reset action, result summary, pagination, mobile model rows.
 
 - [ ] Rebuild explorer page headers with plain-language intent and compact glossary access.
@@ -90,6 +92,7 @@
 - [ ] Add clear result counts, loading state, empty state with recovery copy, reset filters, and accessible pagination.
 - [ ] Rebuild leaderboard table with score bars, evidence dots, sticky header, and mobile result rows.
 - [ ] Rebuild model explorer with desktop table and mobile model rows; preserve search/filter/sort behavior.
+- [ ] Update `scripts/verify/app-smoke.mjs` explorer needles only where intentional copy changed; keep assertions substantive.
 - [ ] Verify filtering, pagination, URL state, empty states, and mobile overflow with existing tests and build.
 
 ### Task 4: Family, model, artifact, and methodology pages
@@ -106,7 +109,7 @@
 - Create: `src/components/MethodologyNav.tsx`
 
 **Interfaces:**
-- Consumes: existing dataset functions and domain types.
+- Consumes: existing dataset functions and domain types, plus `.superpowers/sdd/2026-11-30-ui-redesign/visual-direction.md`.
 - Produces: consistent page introductions, evidence panels, artifact lists, methodology section navigation.
 
 - [ ] Rebuild family index as an editorial directory with counts and best-score cues.
@@ -114,6 +117,7 @@
 - [ ] Rebuild model detail with lineage, best-conversion evidence panel, metric traces, measured versions, and responsive artifacts.
 - [ ] Rebuild artifact detail with published metrics, provenance, evidence snippet, benchmarks, and source links.
 - [ ] Rebuild methodology as a readable guide with section nav, formula panel, glossary links, and unchanged factual copy.
+- [ ] Update `scripts/verify/app-smoke.mjs` detail/methodology needles only where intentional copy changed; preserve metadata, JSON-LD, route and link-status assertions.
 - [ ] Run full gates, static export, SEO, app smoke, security, DOX, tests, typecheck, and build.
 
 ### Task 5: Browser verification and finish review
