@@ -2933,7 +2933,7 @@
       grid-column: 1 / -1;
     }
 
-    .filter-bar--models .filter-bar__primary > .filter-field:last-child {
+    .filter-bar--models .filter-field--search {
       grid-column: 1 / -1;
     }
 

@@ -178,6 +178,7 @@ describe("explorer page composition", () => {
         families: [],
         versions: [],
         total: 1,
+        totalOrigins: 1,
       }),
     );
 
@@ -298,8 +299,24 @@ describe("explorer layout contracts", () => {
     expect(compactCss).toMatch(
       /@media \(max-width: 720px\)[\s\S]*?\.filter-field--search \{\s*grid-column: 1 \/ -1;/,
     );
+    expect(compactCss).toMatch(
+      /@media \(max-width: 720px\)[\s\S]*?\.filter-bar--models \.filter-field--search \{\s*grid-column: 1 \/ -1;/,
+    );
+    expect(compactCss).not.toMatch(
+      /\.filter-bar--models \.filter-bar__primary > \.filter-field:last-child\s*\{[^}]*grid-column:\s*1 \/ -1;/,
+    );
     expect(ruleBody(".filter-field .field")).toMatch(/min-height:\s*44px;/);
     expect(ruleBody(".filter-checkbox")).toMatch(/min-height:\s*44px;/);
+  });
+
+  it("validates both origins and recipes before the leaderboard index is ready", () => {
+    const source = readFileSync(
+      new URL("../src/components/LeaderboardExplorer.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(source).toContain(
+      "readClientIndex(response, { origins: totalOrigins, recipes: total })",
+    );
   });
 
   it("keeps sticky recipe headers and swaps desktop tables for mobile rows", () => {

@@ -157,22 +157,6 @@ export function ModelExplorer({
             </label>
 
             <label className="filter-field">
-              Family
-              <select
-                value={query.family}
-                onChange={(event) => patch({ family: event.target.value })}
-                className="field"
-              >
-                <option value="">All families</option>
-                {families.map((entry) => (
-                  <option key={entry.slug} value={entry.slug}>
-                    {entry.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="filter-field">
               Parameters
               <select
                 value={query.size}
@@ -199,6 +183,22 @@ export function ModelExplorer({
                 <option value="name">Name</option>
                 <option value="params">Parameters</option>
                 <option value="downloads">Downloads</option>
+              </select>
+            </label>
+
+            <label className="filter-field">
+              Family
+              <select
+                value={query.family}
+                onChange={(event) => patch({ family: event.target.value })}
+                className="field"
+              >
+                <option value="">All families</option>
+                {families.map((entry) => (
+                  <option key={entry.slug} value={entry.slug}>
+                    {entry.label}
+                  </option>
+                ))}
               </select>
             </label>
           </>

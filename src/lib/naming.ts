@@ -189,7 +189,7 @@ export function slugify(value: string): string {
     .replace(/^-+|-+$/g, "");
 }
 const QUANT_PATTERN =
-  /\b(IQ\d_[A-Z]{1,3}|Q\d_K_[A-Z]{1,2}|Q\d_[01]|Q\d_K|BF16|F16|F32|FP8|FP4|NVFP4|INT4|INT8|MXFP4)\b/i;
+  /\b(IQ\d_[A-Z]{1,3}|Q\d_K_[A-Z]{1,2}|Q\d_[01]|Q\d_K|BF16|F16|F32|FP8|FP4|NVFP4|INT4|INT6|INT8|MXFP4)\b/i;
 
 /** Quantization label from a filename or repo name, e.g. "Q4_K_M". */
 export function quantLabel(value: string): string | null {

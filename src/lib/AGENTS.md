@@ -59,8 +59,9 @@ Pure domain logic and the build-time dataset loader.
   schema, required arrays and expected full-index counts before a payload can
   become ready. `originHasMeasurements` uses `rankedCount`/`recipeCount`, never
   `bestScore === null`.
-- `artifactTitle` prefers resolved origin/model identity, then format/quant/author,
-  then readable repository fallbacks. It never fabricates missing fields.
+- `artifactTitle` humanizes resolved origin/model identity, names available formats,
+  and uses the structured quant or a real repository-name quant signal before author
+  and readable fallbacks. It never fabricates missing fields.
 - `LinkStatus` on `RepoRecord`, `Origin` and `Recipe` reflects the last crawl's
   HEAD check of the HF link target. `RepoRecord.linkStatus` defaults to "ok"
   for crawled repos (they existed when crawled); `Origin.linkStatus` defaults

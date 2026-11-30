@@ -43,6 +43,7 @@ export default function LeaderboardPage() {
         families={snapshot.families.map((family) => ({ slug: family.slug, label: family.label }))}
         versions={versions}
         total={rows.length}
+        totalOrigins={snapshot.origins.length}
       />
 
       <div id="glossary" className="explorer-glossary">

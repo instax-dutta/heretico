@@ -103,7 +103,7 @@ ablation recipes, and ranks them by KL divergence and refusal rate.
 - Internal links are plain `<a>` anchors, never `next/link`. The App Router
   emits four RSC payloads per route (23,156 files, about 420 MiB in the final
   build); `scripts/prune-rsc-payloads.ts` deletes them so the export fits
-  GitHub Pages, leaving 5,830 files, 275.8 MiB of file content and about 314 MiB
+  GitHub Pages, leaving 5,830 files, 275.9 MiB of file content and about 314 MiB
   allocated (`du` reports the allocation); a `<Link>` would fetch files that are
   no longer published.
 - Actions are pinned to 40-character commit SHAs, never tags: the workflow

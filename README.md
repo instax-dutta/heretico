@@ -335,7 +335,7 @@ extra configuration.
 
 Three quotas matter, and every one of them fails in a different way:
 
-- **1 GB published site.** The measured export is 275.8 MiB (289.2 MB) across 5,830 files,
+- **1 GB published site.** The measured export is 275.9 MiB (289.3 MB) across 5,830 files,
   with about 314 MiB allocated on disk. `verify/app-smoke.mjs` prints the size on every run,
   warns past 700 MB and fails past 900 MB, so the wall arrives as a warning rather than a
   deploy that stops working.
@@ -366,7 +366,7 @@ navigation and prefetch.
 
 This site navigates with **plain anchors**, not `next/link`, so nothing asks for them.
 `scripts/prune-rsc-payloads.ts` deletes them after `next build`. The measured shipped export is
-275.8 MiB (289.2 MB) across 5,830 files, with about 314 MiB allocated on disk. The rendered
+275.9 MiB (289.3 MB) across 5,830 files, with about 314 MiB allocated on disk. The rendered
 pages are byte-identical: every route's visible text was diffed against the pre-prune build and
 matched exactly.
 

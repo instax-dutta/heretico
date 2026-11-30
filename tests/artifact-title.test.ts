@@ -7,13 +7,13 @@ describe("artifactTitle", () => {
     const repo = getRepo("claymorecrystal/gemma-4-12b-it-uncensored-GGUF")!;
     const origin = getOrigin(repo.originId!)!;
     expect(artifactTitle(repo, origin)).toBe(
-      "gemma-4-12B-it · GGUF · Q2_K · by claymorecrystal",
+      "Gemma 4 12B IT · GGUF · Q2_K · by claymorecrystal",
     );
   });
 
   it("uses the declared origin when the display name is unavailable", () => {
     const repo = getRepo("claymorecrystal/gemma-4-12b-it-uncensored-GGUF")!;
-    expect(artifactTitle(repo, null)).toBe("gemma-4-12B-it · GGUF · Q2_K · by claymorecrystal");
+    expect(artifactTitle(repo, null)).toBe("Gemma 4 12B IT · GGUF · Q2_K · by claymorecrystal");
   });
 
   it("falls back to a readable repository name and keeps available format details", () => {
@@ -25,7 +25,7 @@ describe("artifactTitle", () => {
       formats: ["gguf", "safetensors"],
       quant: null,
     };
-    expect(artifactTitle(repo, null)).toBe("Unresolved Model Heretic · GGUF +1 · by author");
+    expect(artifactTitle(repo, null)).toBe("Unresolved Model Heretic · GGUF + Safetensors · by author");
   });
 
   it("omits missing details rather than inventing them", () => {
@@ -37,6 +37,15 @@ describe("artifactTitle", () => {
       formats: [],
       quant: null,
     };
-    expect(artifactTitle(repo, null)).toBe("gemma 4 12B it");
+    expect(artifactTitle(repo, null)).toBe("Gemma 4 12B IT");
+  });
+
+  it("uses a real quantization from the repository name when the structured field is absent", () => {
+    const repo = getRepo("00001a/gemma-4-26B-A4B-it-uncensored-heretic-ara-MLX-6bit-int6-affine")!;
+    const origin = getOrigin(repo.originId!)!;
+    expect(repo.quant).toBeNull();
+    expect(artifactTitle(repo, origin)).toBe(
+      "Gemma 4 26B A4B IT · MLX + Safetensors · INT6 affine (6-bit) · by 00001a",
+    );
   });
 });

@@ -110,6 +110,7 @@ describe("quantLabel", () => {
     expect(quantLabel("Foo-Q4_K_M.gguf")).toBe("Q4_K_M");
     expect(quantLabel("Foo-Q8_0.gguf")).toBe("Q8_0");
     expect(quantLabel("Foo-BF16")).toBe("BF16");
+    expect(quantLabel("Foo-6bit-int6-affine")).toBe("INT6");
     expect(quantLabel("no quant here")).toBeNull();
   });
 });

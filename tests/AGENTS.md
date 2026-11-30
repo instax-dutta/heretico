@@ -24,8 +24,8 @@ snapshot assembly, plus real-world model-card fixtures.
   malformed/partial successful payloads and measured-origin state using the real
   Qwen3-4B record
 - `directory.test.ts`, `artifact-title.test.ts`, `assets.test.ts`: family/model
-  paging and search, human-readable artifact identity/fallbacks, and identity
-  raster dimensions/metadata paths
+  paging and search, human-readable artifact identity/fallbacks including real
+  repository-name quant signals, and identity raster dimensions/metadata paths
 - `detail-ui.test.ts` — detail primitives, family/model/artifact/methodology
   composition, route and metadata contracts, evidence escaping, link status,
   measured-versus-unverified states, top-reported score labeling,

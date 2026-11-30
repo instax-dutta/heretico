@@ -422,12 +422,12 @@ describe("artifact and methodology pages", () => {
     const repo = getRepo("claymorecrystal/gemma-4-12b-it-uncensored-GGUF")!;
     const markup = renderToStaticMarkup(await RepoPage(repoProps(repo.id)));
     expect(markup).toContain(
-      "<h1>gemma-4-12B-it · GGUF · Q2_K · by claymorecrystal</h1>",
+      "<h1>Gemma 4 12B IT · GGUF · Q2_K · by claymorecrystal</h1>",
     );
     expect(markup).toContain('<span class="page-intro__canonical">claymorecrystal/gemma-4-12b-it-uncensored-GGUF</span>');
     const metadata = await repoMetadata(repoProps(repo.id));
     expect(metadata.title).toBe(
-      "gemma-4-12B-it · GGUF · Q2_K · by claymorecrystal - claymorecrystal/gemma-4-12b-it-uncensored-GGUF",
+      "Gemma 4 12B IT · GGUF · Q2_K · by claymorecrystal - claymorecrystal/gemma-4-12b-it-uncensored-GGUF",
     );
   });
 

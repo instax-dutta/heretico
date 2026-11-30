@@ -43,11 +43,13 @@ export function LeaderboardExplorer({
   families,
   versions,
   total,
+  totalOrigins,
 }: {
   initialRows: LeaderboardRow[];
   families: { slug: string; label: string }[];
   versions: string[];
   total: number;
+  totalOrigins: number;
 }) {
   const [requested, setRequested] = useState<LeaderboardQuery>(DEFAULT_QUERY);
   const [rows, setRows] = useState<LeaderboardRow[] | null>(null);
@@ -61,7 +63,7 @@ export function LeaderboardExplorer({
     setRequested(parseQuery(new URLSearchParams(window.location.search)));
     let cancelled = false;
     fetch("/data/index.json")
-      .then((response) => readClientIndex(response, { recipes: total }))
+      .then((response) => readClientIndex(response, { origins: totalOrigins, recipes: total }))
       .then((index) => {
         if (cancelled) return;
         setRows(buildLeaderboardRows(index));
@@ -73,7 +75,7 @@ export function LeaderboardExplorer({
     return () => {
       cancelled = true;
     };
-  }, [total]);
+  }, [total, totalOrigins]);
 
   function update(next: LeaderboardQuery) {
     if (status !== "ready") return;
