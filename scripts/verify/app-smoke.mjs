@@ -71,8 +71,8 @@ try {
     ],
     ["/leaderboard/", ["Leaderboard", "ranked conversions", "KL"]],
     ["/models/", ["Models", "Best score"]],
-    ["/families/", ["Families", "ranked conversions"]],
-    ["/methodology/", ["Methodology", "The score", "Pareto"]],
+    ["/families/", ["Model families", "ranked conversions"]],
+    ["/methodology/", ["How ranking works", "The score", "Pareto"]],
   ];
 
   for (const [url, needles] of checks) {
@@ -93,7 +93,7 @@ try {
   assert(rankedOrigin, "no ranked origin to smoke test");
   const originPage = await get(`/models/${rankedOrigin.id.toLowerCase()}/`);
   assert(originPage.status === 200, `model page returned ${originPage.status}`);
-  assert(originPage.body.includes("Best version"), "model page is missing the best version block");
+  assert(originPage.body.includes("Best verified conversion"), "model page is missing the best conversion block");
   assert(
     originPage.body.includes(rankedOrigin.displayName),
     "model page does not render the model name",

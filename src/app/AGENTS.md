@@ -41,6 +41,12 @@ plus one JSON index for browser-side filtering.
 - `/repo/` generates a page only for artifacts that published metrics
   (`getMeasuredRepos`). `sitemap.ts` and the model artifact table must agree, or
   links 404. Model pages also emit JSON-LD for assistants.
+- Family, model, artifact and methodology pages share `PageIntro`. Detail pages
+  keep canonical identity and lineage visible; model evidence uses
+  `EvidencePanel`, artifacts use `ArtifactList`, and methodology sections retain
+  their factual copy and formula while exposing stable fragment ids.
+- Model metadata renders best-score evidence with two decimals, matching the
+  visible score precision without changing ranking or JSON-LD values.
 - **Dark only.** `color-scheme: dark` in `globals.css` and no `dark:` variant
   anywhere. `--ink-muted` is the body-copy contrast floor; `--line` is for
   decorative dividers, while `--control-border` is the interactive-boundary

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { PageIntro } from "@/components/PageIntro";
 import { RecipeTable } from "@/components/RecipeTable";
-import { Badge, Breadcrumbs, Card } from "@/components/ui";
+import { Breadcrumbs, MetricLegend, Stat } from "@/components/ui";
 import { getFamily, getFamilyOrigins, getLeaderboardRows, getSnapshot } from "@/lib/dataset";
-import { familyHref, formatCompact, formatParams } from "@/lib/format";
+import { familyHref, formatCompact, formatParams, originHref } from "@/lib/format";
 import { compareLeaderboardRows, type LeaderboardRow } from "@/lib/query";
 
 export const dynamicParams = false;
@@ -33,58 +34,76 @@ export default async function FamilyPage({ params }: PageProps<"/families/[slug]
     .filter((row) => row.origin.familySlug === slug && row.recipe.bestPick)
     .sort((a, b) => compareLeaderboardRows(a, b));
   const ranked: LeaderboardRow[] = rows.map((row, index) => ({ ...row, rank: index + 1 }));
-
   const unmeasured = origins.filter((origin) => origin.bestRecipeId === null);
 
   return (
-    <div className="flex flex-col gap-8">
-      <div>
-        <Breadcrumbs items={[{ label: "Families", href: "/families/" }, { label: family.label }]} />
-        <h1 className="text-2xl font-semibold tracking-tight">{family.label}</h1>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <Badge>{origins.length} models</Badge>
-          <Badge>{family.rankedRecipeCount} ranked conversions</Badge>
-          <Badge>{formatCompact(family.downloadsAllTime)} downloads</Badge>
+    <div className="detail-page">
+      <Breadcrumbs items={[{ label: "Families", href: "/families/" }, { label: family.label }]} />
+      <PageIntro
+        title={family.label}
+        description="Compare every base model in this family and its best published Heretic conversion."
+      >
+        <div className="detail-summary">
+          <Stat label="Models" value={origins.length} />
+          <Stat label="Measured conversions" value={family.rankedRecipeCount} />
+          <Stat label="Downloads" value={formatCompact(family.downloadsAllTime)} hint="all time" />
         </div>
-      </div>
+      </PageIntro>
 
-      <section>
-        <h2 className="mb-2 text-lg font-semibold tracking-tight">Best conversion per model</h2>
-        <p className="mb-3 text-sm text-zinc-500">
-          One row per base model. The full list of attempts is on each model page.
-        </p>
-        <div className="overflow-hidden rounded-lg border px-4 border-zinc-800 bg-zinc-950">
-          <RecipeTable rows={ranked} />
+      <section className="detail-section" aria-labelledby="family-best-title">
+        <div className="section-heading">
+          <div>
+            <h2 id="family-best-title">Best conversion per model</h2>
+            <p>One row per base model. The full list of attempts is on each model page.</p>
+          </div>
+        </div>
+        <div className="table-shell">
+          <RecipeTable
+            rows={ranked}
+            emptyLabel="No model in this family has both published KL and refusal numbers."
+          />
+          <MetricLegend />
         </div>
       </section>
 
-      <section>
-        <h2 className="mb-2 text-lg font-semibold tracking-tight">All models</h2>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {origins.map((origin) => (
-            <a
-              key={origin.id}
-              href={`/models/${origin.id}/`}
-              className="flex items-baseline justify-between gap-2 rounded border px-3 py-2 text-sm border-zinc-800 bg-zinc-950 hover:border-zinc-600"
-            >
-              <span className="truncate">{origin.displayName}</span>
-              <span className="shrink-0 text-xs text-zinc-500">
-                {formatParams(origin.paramsB, origin.paramsActiveB, origin.moe)}
-              </span>
-            </a>
-          ))}
+      <section className="detail-section" aria-labelledby="family-models-title">
+        <div className="section-heading">
+          <div>
+            <h2 id="family-models-title">All models in this family</h2>
+            <p>Open a model to inspect every measured version and downloadable artifact.</p>
+          </div>
         </div>
+        <ol className="model-directory">
+          {origins.map((origin) => (
+            <li key={origin.id}>
+              <a href={originHref(origin.id)}>
+                <div>
+                  <strong>{origin.displayName}</strong>
+                  <span className="model-directory__id">{origin.id}</span>
+                </div>
+                <span className="model-directory__params">
+                  {formatParams(origin.paramsB, origin.paramsActiveB, origin.moe)}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ol>
       </section>
 
       {unmeasured.length > 0 ? (
-        <Card>
-          <h2 className="mb-1 text-sm font-semibold">Unmeasured models</h2>
-          <p className="text-xs text-zinc-500">
-            {unmeasured.map((origin) => origin.displayName).join(", ")} — conversions exist but
-            their publishers did not report KL and refusal numbers, so they are not ranked.
+        <section className="panel unmeasured-panel" aria-labelledby="family-unmeasured-title">
+          <h2 id="family-unmeasured-title">Unmeasured models</h2>
+          <p>
+            These models have conversions, but their publishers did not report both KL and
+            refusal numbers.
           </p>
-        </Card>
+          <p>{unmeasured.map((origin) => origin.displayName).join(", ")}</p>
+        </section>
       ) : null}
+
+      <a className="page-header__link" href="/methodology/">
+        How ranking works
+      </a>
     </div>
   );
 }

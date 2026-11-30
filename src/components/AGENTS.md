@@ -25,6 +25,14 @@ Shared UI: application shell, tables, badges and the two interactive explorers
 - `ResultSummary.tsx` — live result count, loading state and reset action
 - `FeaturedModel.tsx` — real top-verified model passport with provenance labels
   and safe source links
+- `PageIntro.tsx` — shared semantic page title, job description and supporting
+  identity or summary content
+- `EvidencePanel.tsx` — divided evidence panel with safe source action and
+  React-escaped model-card snippet
+- `ArtifactList.tsx` — responsive artifact ledger; measured repositories link
+  internally, unmeasured repositories use `HubLink`, and both metric labels stay
+  visible
+- `MethodologyNav.tsx` — fragment navigation for the methodology guide
 - `QuickPaths.tsx` — the home page's three divided discovery links
 - `LeaderboardExplorer.tsx` — client filters, URL state, pagination
 - `ModelExplorer.tsx` — client model search and pagination
@@ -86,6 +94,9 @@ Shared UI: application shell, tables, badges and the two interactive explorers
   Explorer and mobile metadata stays at least 12px; dense desktop table metadata
   may remain compact. Recipe score traces preserve two decimals and
   finite/unavailable behavior.
+- Artifact ledgers show mobile rows below 900px and a desktop table at 900px and
+  above. Evidence snippets remain verbatim text, never HTML, and every external
+  source action goes through `HubLink`.
 
 ## Work Guidance
 
