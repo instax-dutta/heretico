@@ -12,8 +12,8 @@ Offline data pipeline and the runnable oracles behind `GATES.md`.
   dev/build; the browser copy keeps only `schemaVersion`, `updatedAt`, `totals`,
   `origins`, `recipes` and `families`
 - `prune-rsc-payloads.ts` — after `next build`, deletes the four `.txt` RSC
-  payloads the App Router writes per route (21,468 files, 254 MB of the
-  unpruned export). What ships is about 5,400 files and 169 MB. Safe only
+  payloads the App Router writes per route (23,156 files, about 415 MiB in the
+  final build). What ships is 5,830 files and 272 MiB of file content. Safe only
   because every internal link is a plain anchor. Keeps `llms.txt` and
   `robots.txt`, which share the extension, and exits non-zero if either is
   missing. Runs as the last step of `npm run build`.
@@ -187,11 +187,11 @@ What breaks, how to tell, and the repair. Most of it is one of five causes.
   `cadence` job finds the snapshot due; otherwise it waits for the tick that
   refreshes. Dispatch the workflow to deploy now. A human push triggers it
   immediately.
-- **Pages deploys timing out.** The export is ~170 MB in ~5,400 files and Pages
+- **Pages deploys timing out.** The export is 272 MiB across 5,830 files and Pages
   gives a deployment ten minutes, so the deploy step tries twice at 15 minutes
   each. If both fail, the previous deployment keeps serving: the site is stale,
   not down. Re-run the failed job to publish the committed snapshot. If this
-  recurs, the export is too large for the host, and `out/repo` (110 MB) is the
+  recurs, the export is too large for the host, and `out/repo` (153 MiB) is the
   first place to look.
 - **Action bumps stop merging roughly a year from setup.** The
   `AUTOMERGE_TOKEN` PAT expired. Mint a fine-grained one (contents,

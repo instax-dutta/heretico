@@ -63,31 +63,26 @@ components:
   button-primary:
     backgroundColor: "{colors.accent}"
     textColor: "{colors.ink-inverse}"
-    typography: "{typography.body}"
     rounded: "{rounded.sm}"
     padding: "9px 15px"
   button-primary-hover:
     backgroundColor: "{colors.accent-strong}"
     textColor: "{colors.ink-inverse}"
-    typography: "{typography.body}"
     rounded: "{rounded.sm}"
     padding: "9px 15px"
   button-secondary:
     backgroundColor: "{colors.surface-raised}"
     textColor: "{colors.ink}"
-    typography: "{typography.body}"
     rounded: "{rounded.sm}"
     padding: "9px 15px"
   field:
     backgroundColor: "{colors.surface-raised}"
     textColor: "{colors.ink}"
-    typography: "{typography.body}"
     rounded: "{rounded.sm}"
     padding: "9px 11px"
   badge:
     backgroundColor: "transparent"
     textColor: "{colors.ink-muted}"
-    typography: "{typography.data}"
     rounded: "{rounded.pill}"
     padding: "2px 7px"
   panel:
@@ -99,8 +94,7 @@ components:
   nav-link:
     backgroundColor: "transparent"
     textColor: "{colors.ink-muted}"
-    typography: "{typography.body}"
-    rounded: "{rounded.sm}"
+    rounded: "7px"
     padding: "8px 11px"
 ---
 
