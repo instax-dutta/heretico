@@ -31,6 +31,7 @@ describe("identity raster assets", () => {
     const layout = readFileSync(new URL("../src/app/layout.tsx", import.meta.url), "utf8");
     const og = readFileSync(new URL("../src/app/og/route.tsx", import.meta.url), "utf8");
     expect(layout).toContain("Find the cleanest Heretic version of any open-weight model.");
+    expect(layout).toContain("/og.png?v=${ogVersion}");
     expect(og).toContain("Find the cleanest");
     expect(og).toContain("Heretic version of");
     expect(og).toContain("any open-weight model.");

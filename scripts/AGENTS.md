@@ -118,9 +118,9 @@ data:
 | Pages sync times out mid-publish | second deploy attempt in the same run, then an issue | in |
 | the pipeline stops running entirely | external heartbeat ping | in |
 - `verify/seo.mjs` also asserts the social card and icons resolve to real files.
-  The social card has no query string; file-convention icon metadata may carry a
-  cache-busting query, which the gate strips before resolving `/favicon.ico` or
-  the advertised raster. No Next.js template asset may ship. A broken `og:image`
+  The social card deliberately carries a `v=` cache-buster on a real `/og.png`
+  file; file-convention icon metadata may carry a cache-busting query. The gate
+  strips queries before resolving `/og.png`, `/favicon.ico` or the advertised raster. No Next.js template asset may ship. A broken `og:image`
   404s only in someone else's preview, so nothing else catches it.
 - `verify/snapshot.mjs` also compares coverage against the committed snapshot and
   refuses a refresh that loses more than 10%. Without it a crawl that hits HTTP
