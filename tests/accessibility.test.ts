@@ -38,6 +38,14 @@ describe("shell accessibility contracts", () => {
     expect(ruleBody("html")).toMatch(/scroll-padding-top:\s*var\(--header-height\)/);
   });
 
+  it("keeps the mobile header offset outside the component cascade layer", () => {
+    const componentsLayer = css.indexOf("@layer components");
+    const mobileOverride = css.indexOf("--header-height: 116px");
+    expect(componentsLayer).toBeGreaterThan(-1);
+    expect(mobileOverride).toBeGreaterThan(-1);
+    expect(mobileOverride).toBeLessThan(componentsLayer);
+  });
+
   it("keeps control borders at 3:1 against both control surfaces", () => {
     const controlBorder = token("control-border");
     expect(controlBorder).toBeDefined();

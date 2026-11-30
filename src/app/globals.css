@@ -26,6 +26,12 @@
   --radius: 12px;
 }
 
+@media (max-width: 720px) {
+  :root {
+    --header-height: 116px;
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);
@@ -797,10 +803,6 @@
   }
 
   @media (max-width: 720px) {
-    :root {
-      --header-height: 116px;
-    }
-
     .site-shell {
       width: min(calc(100% - 1.5rem), var(--shell-width));
     }
