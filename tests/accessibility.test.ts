@@ -143,4 +143,8 @@ describe("shell accessibility contracts", () => {
     expect(ruleBody(".menu-toggle")).toMatch(/height:\s*44px;/);
     expect(ruleBody(".footer-links a")).toMatch(/min-height:\s*44px;/);
   });
+
+  it("keeps the home grid track from min-content overflow at tablet widths", () => {
+    expect(ruleBody(".home")).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\);/);
+  });
 });

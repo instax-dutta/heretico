@@ -672,6 +672,7 @@
 
   .home {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: clamp(4rem, 8vw, 6.5rem);
   }
 
