@@ -104,7 +104,7 @@ ablation recipes, and ranks them by KL divergence and refusal rate.
   emits four RSC payloads per route (23,156 files, about 415 MiB in the final
   build); `scripts/prune-rsc-payloads.ts` deletes them so the export fits
   GitHub Pages, leaving 5,830 files and 272 MiB of file content (`du` reports
-  about 285 MiB allocated), and a `<Link>` would fetch files that are no longer
+  about 308 MiB allocated), and a `<Link>` would fetch files that are no longer
   published.
 - Actions are pinned to 40-character commit SHAs, never tags: the workflow
   holds `contents: write` and `pages: write`, so a moved tag would run
