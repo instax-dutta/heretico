@@ -22,7 +22,9 @@ snapshot assembly, plus real-world model-card fixtures.
   tablet sticky-header behavior, metadata sizing and model filter-grid contracts
 - `detail-ui.test.ts` — detail primitives, family/model/artifact/methodology
   composition, route and metadata contracts, evidence escaping, link status,
-  responsive artifact ledgers and mobile metadata sizing
+  measured-versus-unverified states, top-reported score labeling,
+  conversion-scoped lineage counts, responsive artifact ledgers and mobile
+  metadata sizing
 - `accessibility.test.ts` — shell scroll offset, control contrast, focus outlines,
   glossary contrast/focus, nested landmark semantics, and provenance-badge wording
 

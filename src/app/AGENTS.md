@@ -47,6 +47,13 @@ plus one JSON index for browser-side filtering.
   their factual copy and formula while exposing stable fragment ids.
 - Model metadata renders best-score evidence with two decimals, matching the
   visible score precision without changing ranking or JSON-LD values.
+- `Origin.bestRecipeId === null` means no verified best pick, not no measurements.
+  Model and family unmeasured states use `recipeCount === 0`; measured cohorts
+  without a verified best keep their measured tables and say so explicitly.
+- Family score cues sourced from `Family.bestRecipeId` are labelled
+  `Top reported score`, because that field can point to an unverified raw top
+  score. Model lineage counts `best.repoIds` as artifacts in that conversion;
+  the full model repository total stays in badges and the artifact section.
 - **Dark only.** `color-scheme: dark` in `globals.css` and no `dark:` variant
   anywhere. `--ink-muted` is the body-copy contrast floor; `--line` is for
   decorative dividers, while `--control-border` is the interactive-boundary

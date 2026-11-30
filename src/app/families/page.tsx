@@ -33,7 +33,7 @@ export default function FamiliesPage() {
 
       <ol className="family-directory" aria-label="Model families">
         {families.map((family) => {
-          const best = family.bestRecipeId ? getRecipe(family.bestRecipeId) : null;
+          const topReported = family.bestRecipeId ? getRecipe(family.bestRecipeId) : null;
           return (
             <li key={family.slug}>
               <a className="family-row" href={familyHref(family.slug)}>
@@ -47,8 +47,8 @@ export default function FamiliesPage() {
                     <dd>{family.rankedRecipeCount} ranked conversions</dd>
                   </div>
                   <div>
-                    <dt>Best score</dt>
-                    <dd className="family-row__score">{formatScore(best?.score ?? null, 2)}</dd>
+                    <dt>Top reported score</dt>
+                    <dd className="family-row__score">{formatScore(topReported?.score ?? null, 2)}</dd>
                   </div>
                   <div className="family-row__downloads">
                     <dt>Downloads</dt>

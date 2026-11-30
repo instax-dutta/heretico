@@ -34,7 +34,8 @@ export default async function FamilyPage({ params }: PageProps<"/families/[slug]
     .filter((row) => row.origin.familySlug === slug && row.recipe.bestPick)
     .sort((a, b) => compareLeaderboardRows(a, b));
   const ranked: LeaderboardRow[] = rows.map((row, index) => ({ ...row, rank: index + 1 }));
-  const unmeasured = origins.filter((origin) => origin.bestRecipeId === null);
+  const hasMeasurements = origins.some((origin) => origin.recipeCount > 0);
+  const unmeasured = origins.filter((origin) => origin.recipeCount === 0);
 
   return (
     <div className="detail-page">
@@ -60,7 +61,11 @@ export default async function FamilyPage({ params }: PageProps<"/families/[slug]
         <div className="table-shell">
           <RecipeTable
             rows={ranked}
-            emptyLabel="No model in this family has both published KL and refusal numbers."
+            emptyLabel={
+              hasMeasurements
+                ? "Measurements exist, but no conversion has enough provenance for a verified best recommendation."
+                : "No model in this family has both published KL and refusal numbers."
+            }
           />
           <MetricLegend />
         </div>

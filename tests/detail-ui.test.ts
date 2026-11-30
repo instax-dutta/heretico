@@ -7,6 +7,7 @@ import FamilyPage, {
   generateStaticParams as familyStaticParams,
 } from "@/app/families/[slug]/page";
 import FamiliesPage from "@/app/families/page";
+import HomePage from "@/app/page";
 import MethodologyPage from "@/app/methodology/page";
 import ModelPage, {
   dynamicParams as modelDynamicParams,
@@ -199,19 +200,41 @@ describe("detail page primitives", () => {
 });
 
 describe("family directory pages", () => {
-  it("renders an editorial family index with measured counts and two-decimal best scores", () => {
+  it("renders an editorial family index with measured counts and two-decimal top reported scores", () => {
     const markup = renderToStaticMarkup(FamiliesPage());
     const family = getFamily("qwen-3-5")!;
-    const best = family.bestRecipeId ? getRecipe(family.bestRecipeId) : null;
+    const topReported = family.bestRecipeId ? getRecipe(family.bestRecipeId) : null;
     expect(markup).toContain("Model families");
     expect(markup).toContain('href="/families/qwen-3-5/"');
     expect(text(markup)).toContain(`${family.originCount} models`);
     expect(text(markup)).toContain(`${family.rankedRecipeCount} ranked conversions`);
-    expect(text(markup)).toContain("Best score");
-    expect(best).not.toBeNull();
-    expect(text(markup)).toContain(best!.score.toFixed(2));
+    expect(text(markup)).toContain("Top reported score");
+    expect(topReported).not.toBeNull();
+    expect(text(markup)).toContain(topReported!.score.toFixed(2));
     expect(text(markup)).toContain("single model each");
     expect(markup).not.toContain("family-tile");
+  });
+
+  it("does not label an unverified raw top score as a verified family best", () => {
+    const family = getFamily("qwen-3")!;
+    const topReported = getRecipe(family.bestRecipeId!)!;
+    expect(topReported.score).toBe(100);
+    expect(topReported.verification).toBe("unverified");
+    expect(topReported.bestPick).toBe(false);
+
+    const verifiedBest = getSnapshot().recipes.find((recipe) => recipe.id === "rcp_0e56b993")!;
+    expect(verifiedBest.score).toBe(98.93);
+    expect(verifiedBest.verification).toBe("verified");
+    expect(verifiedBest.bestPick).toBe(true);
+
+    for (const markup of [
+      renderToStaticMarkup(FamiliesPage()),
+      renderToStaticMarkup(HomePage()),
+    ]) {
+      expect(text(markup)).toContain("Top reported score");
+      expect(text(markup)).not.toContain("Best score");
+      expect(text(markup)).toContain("100.00");
+    }
   });
 
   it("renders best-per-model evidence, the full model list, and the unmeasured state", async () => {
@@ -226,6 +249,28 @@ describe("family directory pages", () => {
     expect(markup).toContain('href="/methodology/"');
   });
 
+  it("uses the measured-but-unverified empty state when a family has no verified best", async () => {
+    const markup = renderToStaticMarkup(await FamilyPage(familyProps("goetia")));
+    expect(text(markup)).toContain(
+      "Measurements exist, but no conversion has enough provenance for a verified best recommendation.",
+    );
+    expect(text(markup)).not.toContain(
+      "No model in this family has both published KL and refusal numbers.",
+    );
+  });
+
+  it("does not list measured but unverified origins as unmeasured", async () => {
+    const measured = getOrigin("Qwen/Qwen3-4B")!;
+    expect(measured.bestRecipeId).toBeNull();
+    expect(measured.recipeCount).toBeGreaterThan(0);
+    const markup = renderToStaticMarkup(await FamilyPage(familyProps("qwen-3")));
+    const panel = markup.match(
+      /<section class="panel unmeasured-panel"[\s\S]*?<\/section>/,
+    )?.[0];
+    expect(panel).toBeDefined();
+    expect(text(panel!)).not.toMatch(/(?:^|, )Qwen3-4B(?:,|$)/);
+  });
+
   it("keeps family routes static, closed, and lowercase", () => {
     expect(familyDynamicParams).toBe(false);
     expect(familyStaticParams()).toContainEqual({ slug: "qwen-3-5" });
@@ -237,10 +282,15 @@ describe("model detail page", () => {
 
   it("renders lineage, best evidence, measured versions, and the artifact ledger", async () => {
     const markup = renderToStaticMarkup(await ModelPage(modelProps(origin.id)));
+    const best = getRecipe(origin.bestRecipeId!)!;
+    const allRepoCount = getReposForOrigin(origin.id).length;
+    expect(best.repoIds.length).not.toBe(allRepoCount);
     expect(text(markup)).toContain("Best verified conversion");
     expect(text(markup)).toContain("Base model");
     expect(text(markup)).toContain("Conversion");
-    expect(text(markup)).toContain("Downloadable artifacts");
+    expect(text(markup)).toContain("Artifacts in this conversion");
+    expect(text(markup)).toContain(`${best.repoIds.length} repositories`);
+    expect(text(markup)).not.toContain(`Downloadable artifacts ${allRepoCount} repositories`);
     expect(text(markup)).toContain("All measured versions");
     expect(text(markup)).toContain("Artifacts");
     expect(text(markup)).toContain(
@@ -250,14 +300,32 @@ describe("model detail page", () => {
     expect(markup).toContain("artifact-desktop");
   });
 
-  it("keeps an unmeasured model explicit without inventing a best conversion", async () => {
+  it("distinguishes measured but unverified models from unmeasured models", async () => {
+    const measured = getOrigin("Qwen/Qwen3-4B")!;
+    expect(measured.bestRecipeId).toBeNull();
+    expect(measured.recipeCount).toBeGreaterThan(0);
+    const markup = renderToStaticMarkup(await ModelPage(modelProps(measured.id)));
+    expect(text(markup)).toContain("No verified best conversion");
+    expect(text(markup)).toContain("All measured versions");
+    expect(text(markup)).toContain("No verified best");
+    expect(text(markup)).not.toContain("No measured conversion");
+    expect(text(markup)).not.toContain("No ranked conversion yet");
+    expect(text(markup)).not.toContain(
+      "No Heretic conversion of this model has published KL and refusal numbers yet",
+    );
+    expect(markup).not.toContain("Best verified conversion");
+    expect(markup).toContain("artifact-results");
+  });
+
+  it("keeps a truly unmeasured model explicit without inventing a best conversion", async () => {
     const unmeasured = getSnapshot().origins.find(
-      (candidate) => candidate.bestRecipeId === null && getReposForOrigin(candidate.id).length > 0,
+      (candidate) => candidate.recipeCount === 0 && getReposForOrigin(candidate.id).length > 0,
     );
     expect(unmeasured).toBeDefined();
     const markup = renderToStaticMarkup(await ModelPage(modelProps(unmeasured!.id)));
-    expect(text(markup)).toContain("No ranked conversion yet");
+    expect(text(markup)).toContain("No measured conversion yet");
     expect(text(markup)).toContain("cannot be ranked");
+    expect(text(markup)).toContain("No measured conversion");
     expect(markup).not.toContain("Best verified conversion");
     expect(markup).toContain("artifact-results");
   });

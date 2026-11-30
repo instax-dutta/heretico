@@ -110,7 +110,7 @@ export default function HomePage() {
         </div>
         <div className="family-grid">
           {families.map((family) => {
-            const bestScore = family.bestRecipeId
+            const topReportedScore = family.bestRecipeId
               ? scoreByRecipe.get(family.bestRecipeId) ?? null
               : null;
             return (
@@ -119,7 +119,7 @@ export default function HomePage() {
                 <span>{family.originCount} models</span>
                 <span>{measuredByFamily.get(family.slug) ?? 0} measured conversions</span>
                 <span className="family-tile__score">
-                  Best score <b>{formatScore(bestScore, 2)}</b>
+                  Top reported score <b>{formatScore(topReportedScore, 2)}</b>
                 </span>
               </a>
             );

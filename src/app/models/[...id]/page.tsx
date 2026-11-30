@@ -162,14 +162,20 @@ export default async function ModelPage({ params }: PageProps<"/models/[...id]">
             <CaretRight size={15} weight="bold" aria-hidden="true" />
             <div>
               <span>Conversion</span>
-              <strong>{best?.bestRepoId ?? "No measured conversion"}</strong>
+              <strong>
+                {best?.bestRepoId ?? (recipes.length > 0 ? "No verified best" : "No measured conversion")}
+              </strong>
             </div>
           </li>
           <li>
             <CaretRight size={15} weight="bold" aria-hidden="true" />
             <div>
-              <span>Downloadable artifacts</span>
-              <strong>{allRepos.length} repositories</strong>
+              <span>{best ? "Artifacts in this conversion" : "Downloadable artifacts"}</span>
+              <strong>
+                {best
+                  ? `${best.repoIds.length} ${best.repoIds.length === 1 ? "repository" : "repositories"}`
+                  : `${allRepos.length} ${allRepos.length === 1 ? "repository" : "repositories"}`}
+              </strong>
             </div>
           </li>
         </ol>
@@ -239,9 +245,17 @@ export default async function ModelPage({ params }: PageProps<"/models/[...id]">
             model capability.
           </p>
         </EvidencePanel>
+      ) : recipes.length > 0 ? (
+        <section className="panel unmeasured-panel" aria-labelledby="model-unverified-title">
+          <h2 id="model-unverified-title">No verified best conversion</h2>
+          <p>
+            This model has published measurements, but none of its conversions has enough
+            provenance for a verified best recommendation. Compare the measured versions below.
+          </p>
+        </section>
       ) : (
         <section className="panel unmeasured-panel" aria-labelledby="model-unmeasured-title">
-          <h2 id="model-unmeasured-title">No ranked conversion yet</h2>
+          <h2 id="model-unmeasured-title">No measured conversion yet</h2>
           <p>
             No Heretic conversion of this model has published KL and refusal numbers yet, so it
             cannot be ranked. The artifacts below are still listed with their provenance.
