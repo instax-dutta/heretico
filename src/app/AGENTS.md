@@ -65,7 +65,7 @@ plus one JSON index for browser-side filtering.
 - Leaderboard/model explorers have explicit loading, ready and failed full-index
   states. Deep-link filters stay paused until ready; failure stops `aria-busy`,
   keeps default prerendered rows and shows a partial-index warning.
-- Methodology prose is constrained to 70ch; formula and callout panels stay within that measure.
+- Methodology prose uses a 50ch cap (about 70 characters per line in Geist); formula and callout panels stay within that measure.
 - **Dark only.** `color-scheme: dark` in `globals.css` and no `dark:` variant
   anywhere. `--ink-muted` is the body-copy contrast floor; `--line` is for
   decorative dividers, while `--control-border` is the interactive-boundary

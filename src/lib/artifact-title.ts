@@ -23,9 +23,10 @@ function formatLabel(formats: string[]): string | null {
 
 function artifactQuant(repo: RepoRecord): string | null {
   const name = repo.id.split("/").pop() ?? "";
-  const quant = repo.quant?.trim() || quantLabel(name);
+  const sixBit = /(?:^|[-_\s])6bit(?:$|[-_\s])/i.test(name);
+  const quant = repo.quant?.trim() || quantLabel(name) || (sixBit ? "6-bit" : null);
   if (!quant) return null;
-  return `${quant}${/\baffine\b/i.test(name) ? " affine" : ""}${/\b6bit\b/i.test(name) ? " (6-bit)" : ""}`;
+  return `${quant}${/\baffine\b/i.test(name) ? " affine" : ""}${sixBit && quant.toLowerCase() !== "6-bit" ? " (6-bit)" : ""}`;
 }
 
 export function artifactTitle(

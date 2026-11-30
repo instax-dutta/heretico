@@ -48,4 +48,25 @@ describe("artifactTitle", () => {
       "Gemma 4 26B A4B IT · MLX + Safetensors · INT6 affine (6-bit) · by 00001a",
     );
   });
+
+  it("keeps a standalone 6Bit publisher label without inventing INT6", () => {
+    const repo = getRepo("ailexleon/Dark-Nexus-27B-v3.0-uncensored-heretic-mlx-6Bit")!;
+    const origin = getOrigin(repo.originId!)!;
+    expect(repo.quant).toBeNull();
+    expect(artifactTitle(repo, origin)).toBe(
+      "Dark Nexus 27B v3.0 · MLX + Safetensors · 6-bit · by ailexleon",
+    );
+  });
+
+  it("does not treat decimal name fragments as a 6-bit label", () => {
+    const repo = {
+      ...getRepo("ailexleon/Dark-Nexus-27B-v3.0-uncensored-heretic-mlx-6Bit")!,
+      id: "author/model-2.6bit",
+      originId: null,
+      author: "author",
+      formats: [],
+      quant: null,
+    };
+    expect(artifactTitle(repo, null)).not.toContain("6-bit");
+  });
 });

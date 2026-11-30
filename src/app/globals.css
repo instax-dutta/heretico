@@ -2624,7 +2624,7 @@
   .methodology-guide {
     display: grid;
     width: 100%;
-    max-width: 70ch;
+    max-width: 50ch;
     gap: clamp(3rem, 7vw, 5rem);
   }
 

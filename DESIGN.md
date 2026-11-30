@@ -164,7 +164,7 @@ The display face gives the directory an editorial voice. Geist keeps dense evide
 - **Display:** 700, `clamp(2.5rem, 3.6vw, 3.5rem)`, line height 1.02. Home promise only.
 - **Headline:** 700, `clamp(2.15rem, 5vw, 3.8rem)`, line height 1.02. Page introductions.
 - **Title:** 650, `clamp(1.35rem, 2.5vw, 1.65rem)`, line height 1.2. Section and panel headings.
-- **Body:** 400, 15px, line height 1.55. Primary reading voice; long-form methodology is constrained to 70ch.
+- **Body:** 400, 15px, line height 1.55. Primary reading voice; long-form methodology uses a 50ch cap, about 70 characters per line in Geist.
 - **Data:** 400-700, usually 10-12px on dense desktop surfaces and at least 12px on mobile evidence. Tabular numerals for tables and metrics.
 
 **The Measured Voice Rule.** Monospace appears where alignment, precision or canonical identity matters, not as a generic "technical" decoration. Display headings use balanced wrapping and tracking no tighter than -0.04em.

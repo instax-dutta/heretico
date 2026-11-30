@@ -476,7 +476,7 @@ describe("artifact and methodology pages", () => {
       "shows a best verified version when the published provenance supports one",
     );
     expect(text(markup)).not.toContain("best verified version of every model");
-    expect(ruleBody(".methodology-guide")).toMatch(/max-width:\s*70ch;/);
+    expect(ruleBody(".methodology-guide")).toMatch(/max-width:\s*50ch;/);
     expect(ruleBody(".formula-panel")).toMatch(/max-width:\s*100%;/);
     expect(ruleBodies(".methodology-callout").some((body) => /max-width:\s*100%;/.test(body))).toBe(true);
   });
