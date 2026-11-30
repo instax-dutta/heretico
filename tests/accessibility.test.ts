@@ -78,6 +78,12 @@ describe("shell accessibility contracts", () => {
     expect(focus).toMatch(/outline-offset:\s*-\d+px/);
   });
 
+  it("keeps the unmeasured-model disclosure focus ring inside its clipped panel", () => {
+    const focus = ruleBody(".unmeasured-panel summary:focus-visible");
+    expect(focus).toMatch(/outline:\s*2px solid var\(--accent\)/);
+    expect(focus).toMatch(/outline-offset:\s*-4px/);
+  });
+
   it("keeps glossary metadata on the passing semantic muted token", () => {
     const muted = token("ink-muted");
     const surface = token("surface");
@@ -142,6 +148,7 @@ describe("shell accessibility contracts", () => {
     expect(ruleBody(".menu-toggle")).toMatch(/width:\s*44px;/);
     expect(ruleBody(".menu-toggle")).toMatch(/height:\s*44px;/);
     expect(ruleBody(".footer-links a")).toMatch(/min-height:\s*44px;/);
+    expect(ruleBody(".directory-search .field")).toMatch(/min-height:\s*44px;/);
   });
 
   it("keeps the home grid track from min-content overflow at tablet widths", () => {

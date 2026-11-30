@@ -79,7 +79,7 @@ export function ModelExplorer({
     });
     let cancelled = false;
     fetch("/data/index.json")
-      .then(readClientIndex)
+      .then((response) => readClientIndex(response, { origins: total }))
       .then((index) => {
         if (cancelled) return;
         setOrigins(index.origins);
@@ -91,7 +91,7 @@ export function ModelExplorer({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [total]);
 
   const source = origins ?? initialOrigins;
   const filtered = useMemo(() => {

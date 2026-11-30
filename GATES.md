@@ -37,7 +37,7 @@ Scope: A working, tested static directory of Heretic models — crawl → parse 
 - [x] G7: A production static export serves every functional route with real snapshot content
   CHECK: node scripts/verify/app-smoke.mjs
   EXPECT: APP SMOKE PASSED
-  EVIDENCE: `APP SMOKE PASSED` — the export is 275.5 MiB (288.9 MB) across 5,830 files and about 314 MiB allocated, below GitHub Pages' documented 1 GB site cap; zero RSC payload files remain after `scripts/prune-rsc-payloads.ts`, and `llms.txt` and `robots.txt` survive the prune
+  EVIDENCE: `APP SMOKE PASSED` — the export is 275.8 MiB (289.2 MB) across 5,830 files and about 314 MiB allocated, below GitHub Pages' documented 1 GB site cap; zero RSC payload files remain after `scripts/prune-rsc-payloads.ts`, and `llms.txt` and `robots.txt` survive the prune
   EVIDENCE: `APP SMOKE PASSED` — 10 routes checked against the export; the build generated 5,794 static pages, including 1,178 model pages and 4,306 measured artifact pages. The model index renders 50 rows per page and each model artifact table caps at 50 rows
 
 - [x] G8: SEO surfaces (metadata, sitemap, robots) are generated from the snapshot and every sitemap URL resolves
@@ -66,6 +66,6 @@ Scope: A working, tested static directory of Heretic models — crawl → parse 
 - [x] G12: Final explorer, identity, family-browsing and mobile-reading regressions are covered by the shipped test suite
   CHECK: npm test
   EXPECT: Test Files .* passed
-  EVIDENCE: `21` test files and `283` tests passed, including real Qwen3-4B measured/unverified state, loading/ready/failed index behavior, HTTP failure, 24-row family paging/search, artifact title fallbacks, a real null original-refusal denominator, KL >10 labels, score tone, mobile type/target floors and identity raster dimensions.
-  EVIDENCE: Headless browser measurements passed without screenshots: methodology measured 70.00ch at 1440px; 390px leaderboard filters had two columns with search full width, result count at 749px and first row at 843px; family search/pagination and blocked-index fallback worked; mobile evidence text, 44px targets and page-level overflow checks passed.
-  EVIDENCE: Impeccable detector ran once after the UI layout/token pass: 69 advisories, all existing dense-desktop type-ramp or decorative-radius literals, with zero blocker or major findings. The later zero-measurement family branch added no style literals. No screenshots were recaptured.
+  EVIDENCE: `21` test files and `288` tests passed, including real Qwen3-4B measured/unverified state, loading/ready/failed index behavior, HTTP and malformed/partial-index failures, 24-row family paging/search, artifact title fallbacks and unique metadata titles, a real null original-refusal denominator, KL >10 labels, score tone, clipped-disclosure focus, mobile type/target floors and identity raster dimensions.
+  EVIDENCE: Headless browser checks passed: methodology measured 70.00ch at 1440px; 390px leaderboard filters had two columns with search full width, result count at 749px and first row at 843px; family search/pagination and blocked/malformed-index fallbacks worked; mobile evidence text and 44px targets met their floors; no page-level overflow remained at 320/390/768/1024/1080/1280/1440. The final 16 desktop/mobile route screenshots were recaptured from the shipped export.
+  EVIDENCE: Final Impeccable detector pass found 0 anti-patterns and 69 advisories, all existing dense-desktop type-ramp or decorative-radius literals, with zero blocker or major findings.

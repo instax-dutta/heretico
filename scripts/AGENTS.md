@@ -13,7 +13,7 @@ Offline data pipeline and the runnable oracles behind `GATES.md`.
   `origins`, `recipes` and `families`
 - `prune-rsc-payloads.ts` — after `next build`, deletes the four `.txt` RSC
   payloads the App Router writes per route (23,156 files, about 420 MiB in the
-  final build). What ships is 5,830 files, 275.5 MiB of file content and about
+  final build). What ships is 5,830 files, 275.8 MiB of file content and about
   314 MiB allocated. Safe only
   because every internal link is a plain anchor. Keeps `llms.txt` and
   `robots.txt`, which share the extension, and exits non-zero if either is
@@ -193,7 +193,7 @@ What breaks, how to tell, and the repair. Most of it is one of five causes.
   `cadence` job finds the snapshot due; otherwise it waits for the tick that
   refreshes. Dispatch the workflow to deploy now. A human push triggers it
   immediately.
-- **Pages deploys timing out.** The export is 275.5 MiB across 5,830 files and Pages
+- **Pages deploys timing out.** The export is 275.8 MiB across 5,830 files and Pages
   gives a deployment ten minutes, so the deploy step tries twice at 15 minutes
   each. If both fail, the previous deployment keeps serving: the site is stale,
   not down. Re-run the failed job to publish the committed snapshot. If this

@@ -3,9 +3,32 @@ import type { Origin } from "./types";
 
 export type IndexLoadStatus = "loading" | "ready" | "failed";
 
-export async function readClientIndex(response: Response): Promise<ClientIndex> {
+export async function readClientIndex(
+  response: Response,
+  expected?: { origins?: number; recipes?: number },
+): Promise<ClientIndex> {
   if (!response.ok) throw new Error(`Full index request failed (${response.status})`);
-  return response.json() as Promise<ClientIndex>;
+  const value: unknown = await response.json();
+  const valid =
+    typeof value === "object" &&
+    value !== null &&
+    (value as Record<string, unknown>).schemaVersion === 1 &&
+    typeof (value as Record<string, unknown>).updatedAt === "string" &&
+    typeof (value as Record<string, unknown>).totals === "object" &&
+    (value as Record<string, unknown>).totals !== null &&
+    Array.isArray((value as Record<string, unknown>).origins) &&
+    Array.isArray((value as Record<string, unknown>).recipes) &&
+    Array.isArray((value as Record<string, unknown>).families);
+  if (
+    !valid ||
+    (expected?.origins !== undefined &&
+      (value as { origins: unknown[] }).origins.length !== expected.origins) ||
+    (expected?.recipes !== undefined &&
+      (value as { recipes: unknown[] }).recipes.length !== expected.recipes)
+  ) {
+    throw new Error("Invalid full index response");
+  }
+  return value as ClientIndex;
 }
 
 /** Deep links must never filter the small prerendered subset before the full index arrives. */

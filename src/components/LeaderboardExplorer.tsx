@@ -61,7 +61,7 @@ export function LeaderboardExplorer({
     setRequested(parseQuery(new URLSearchParams(window.location.search)));
     let cancelled = false;
     fetch("/data/index.json")
-      .then(readClientIndex)
+      .then((response) => readClientIndex(response, { recipes: total }))
       .then((index) => {
         if (cancelled) return;
         setRows(buildLeaderboardRows(index));
@@ -73,7 +73,7 @@ export function LeaderboardExplorer({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [total]);
 
   function update(next: LeaderboardQuery) {
     if (status !== "ready") return;

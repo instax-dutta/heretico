@@ -2064,6 +2064,11 @@
     color: var(--accent);
   }
 
+  .unmeasured-panel summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -4px;
+  }
+
   .unmeasured-panel > p {
     margin: 0;
     padding: 0 22px 16px;
@@ -2276,6 +2281,10 @@
     font-size: 12px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
+  }
+
+  .directory-search .field {
+    min-height: 44px;
   }
 
   .directory-summary {

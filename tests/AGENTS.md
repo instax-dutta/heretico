@@ -20,18 +20,20 @@ snapshot assembly, plus real-world model-card fixtures.
 - `explorer-ui.test.ts` — native advanced filters, live result summaries,
   pagination states, explorer copy, score traces, mobile model evidence,
   tablet sticky-header behavior, metadata sizing and model filter-grid contracts
-- `explorer-state.test.ts`: loading/ready/failed query fallback, HTTP failure and
-  measured-origin state using the real Qwen3-4B record
+- `explorer-state.test.ts`: loading/ready/failed query fallback, HTTP failure,
+  malformed/partial successful payloads and measured-origin state using the real
+  Qwen3-4B record
 - `directory.test.ts`, `artifact-title.test.ts`, `assets.test.ts`: family/model
   paging and search, human-readable artifact identity/fallbacks, and identity
   raster dimensions/metadata paths
 - `detail-ui.test.ts` — detail primitives, family/model/artifact/methodology
   composition, route and metadata contracts, evidence escaping, link status,
   measured-versus-unverified states, top-reported score labeling,
-  conversion-scoped lineage counts, responsive artifact ledgers and mobile
-  metadata sizing
+  conversion-scoped lineage counts, unique artifact metadata titles, responsive
+  artifact ledgers and mobile metadata sizing
 - `accessibility.test.ts` — shell scroll offset, control contrast, focus outlines,
-  glossary contrast/focus, nested landmark semantics, and provenance-badge wording
+  clipped-disclosure focus, glossary contrast/focus, touch-target floors, nested
+  landmark semantics, and provenance-badge wording
 
 ## Local Contracts
 

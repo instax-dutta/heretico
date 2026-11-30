@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: PageProps<"/repo/[...id]">): 
   if (!repo) return {};
   const origin = repo.originId ? getOrigin(repo.originId) : undefined;
   return {
-    title: `${artifactTitle(repo, origin)} - Heretic artifact`,
+    title: `${artifactTitle(repo, origin)} - ${repo.id}`,
     description: `Provenance, formats and published KL/refusal metrics for ${repo.id}${
       origin ? `, a Heretic conversion of ${origin.id}` : ""
     }.`,

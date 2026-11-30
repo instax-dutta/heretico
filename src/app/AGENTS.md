@@ -43,7 +43,8 @@ plus one JSON index for browser-side filtering.
   (`getMeasuredRepos`). `sitemap.ts` and the model artifact table must agree, or
   links 404. Model pages also emit JSON-LD for assistants. Artifact H1s use
   `lib/artifact-title.ts` from resolved origin/model, format, quant and author;
-  the full repo id stays secondary metadata.
+  the full repo id stays secondary metadata and is appended to the metadata title
+  so distinct artifact pages never share a browser-tab or search-result title.
 - Family, model, artifact and methodology pages share `PageIntro`. Detail pages
   keep canonical identity and lineage visible; model evidence uses
   `EvidencePanel`, artifacts use `ArtifactList`, and methodology sections retain
@@ -97,14 +98,14 @@ plus one JSON index for browser-side filtering.
   navigation is what makes the App Router emit four RSC payload files per
   route (23,156 files, about 420 MiB in the final build).
   `scripts/prune-rsc-payloads.ts` deletes them so the export fits GitHub Pages;
-  what ships is 5,830 files, 275.5 MiB of file content and about 314 MiB allocated. A `<Link>` would fetch
+  what ships is 5,830 files, 275.8 MiB of file content and about 314 MiB allocated. A `<Link>` would fetch
   files that are no longer published. `verify/app-smoke.mjs` fails if any
   payload survives.
 - `robots.ts` is a bandwidth decision, not a licensing one. Search and AI
   crawlers are allowed because the site publishes `llms.txt` for them,
   full-site scrapers (Ahrefs, Semrush, MJ12, PetalBot, Bytespider and similar)
   are refused, and everyone else gets `CrawlDelay: 5`. GitHub Pages allows about
-  100 GB of bandwidth a month against a roughly 272 MiB export, which is a few
+  100 GB of bandwidth a month against a roughly 276 MiB export, which is a few
   hundred full passes, and one aggressive crawler would spend most of it.
 - Route params are promises in this Next version: `const { id } = await params`.
 - Metadata comes from `generateMetadata`/`metadata`, with a canonical path.

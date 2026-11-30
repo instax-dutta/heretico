@@ -24,6 +24,19 @@ describe("full-index explorer state", () => {
     const index = { schemaVersion: 1, updatedAt: "2026-01-01", totals: {}, origins: [], recipes: [], families: [] };
     await expect(readClientIndex(new Response(JSON.stringify(index), { status: 200 }))).resolves.toEqual(index);
   });
+
+  it("rejects a malformed successful response instead of treating it as ready", async () => {
+    await expect(readClientIndex(new Response("{}", { status: 200 }))).rejects.toThrow(
+      "Invalid full index response",
+    );
+  });
+
+  it("rejects a partial index when the page knows the full origin count", async () => {
+    const index = { schemaVersion: 1, updatedAt: "2026-01-01", totals: {}, origins: [], recipes: [], families: [] };
+    await expect(
+      readClientIndex(new Response(JSON.stringify(index), { status: 200 }), { origins: 1 }),
+    ).rejects.toThrow("Invalid full index response");
+  });
 });
 
 describe("origin measurement state", () => {

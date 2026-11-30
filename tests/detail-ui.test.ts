@@ -426,7 +426,19 @@ describe("artifact and methodology pages", () => {
     );
     expect(markup).toContain('<span class="page-intro__canonical">claymorecrystal/gemma-4-12b-it-uncensored-GGUF</span>');
     const metadata = await repoMetadata(repoProps(repo.id));
-    expect(metadata.title).toBe("gemma-4-12B-it · GGUF · Q2_K · by claymorecrystal - Heretic artifact");
+    expect(metadata.title).toBe(
+      "gemma-4-12B-it · GGUF · Q2_K · by claymorecrystal - claymorecrystal/gemma-4-12b-it-uncensored-GGUF",
+    );
+  });
+
+  it("keeps metadata titles unique when readable artifact titles collide", async () => {
+    const first = getRepo("mradermacher/Ada-Gemma-4-26B-A4B-it-abliterated-i1-GGUF")!;
+    const second = getRepo("mradermacher/Boulesis-26B-A4B-i1-GGUF")!;
+    const firstMetadata = await repoMetadata(repoProps(first.id));
+    const secondMetadata = await repoMetadata(repoProps(second.id));
+    expect(firstMetadata.title).not.toBe(secondMetadata.title);
+    expect(firstMetadata.title).toContain(first.id);
+    expect(secondMetadata.title).toContain(second.id);
   });
 
   it("never invents a denominator for a real artifact with a null original total", async () => {

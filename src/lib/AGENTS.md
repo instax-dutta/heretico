@@ -55,8 +55,10 @@ Pure domain logic and the build-time dataset loader.
   matches descendants only on a path-segment boundary so `/models-archive/`
   never activates `/models/`.
 - `explorer.queryForIndex` applies requested filters only in the ready state;
-  loading and failed states retain defaults. `originHasMeasurements` uses
-  `rankedCount`/`recipeCount`, never `bestScore === null`.
+  loading and failed states retain defaults. `readClientIndex` validates the
+  schema, required arrays and expected full-index counts before a payload can
+  become ready. `originHasMeasurements` uses `rankedCount`/`recipeCount`, never
+  `bestScore === null`.
 - `artifactTitle` prefers resolved origin/model identity, then format/quant/author,
   then readable repository fallbacks. It never fabricates missing fields.
 - `LinkStatus` on `RepoRecord`, `Origin` and `Recipe` reflects the last crawl's
