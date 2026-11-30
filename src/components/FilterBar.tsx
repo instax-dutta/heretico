@@ -4,12 +4,17 @@ import { CaretDown, SlidersHorizontal } from "@phosphor-icons/react/ssr";
 export function FilterBar({
   primary,
   advanced,
+  variant = "default",
 }: {
   primary: ReactNode;
   advanced: ReactNode;
+  variant?: "default" | "models";
 }) {
   return (
-    <section className="filter-bar" aria-label="Filter results">
+    <section
+      className={`filter-bar${variant === "models" ? " filter-bar--models" : ""}`}
+      aria-label="Filter results"
+    >
       <div className="filter-bar__primary">{primary}</div>
       <details className="filter-bar__advanced">
         <summary>

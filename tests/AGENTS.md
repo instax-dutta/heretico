@@ -18,8 +18,8 @@ snapshot assembly, plus real-world model-card fixtures.
 - `recipe-table.test.ts` — two-decimal score evidence, unavailable unranked scores,
   and matching desktop/mobile reading order
 - `explorer-ui.test.ts` — native advanced filters, live result summaries,
-  pagination states, explorer copy, score traces, mobile model evidence and
-  responsive explorer layout contracts
+  pagination states, explorer copy, score traces, mobile model evidence,
+  tablet sticky-header behavior, metadata sizing and model filter-grid contracts
 - `accessibility.test.ts` — shell scroll offset, control contrast, focus outlines,
   glossary contrast/focus, nested landmark semantics, and provenance-badge wording
 

@@ -19,7 +19,8 @@ Shared UI: application shell, tables, badges and the two interactive explorers
 - `MetricTrace.tsx` — server-safe KL, refusal and score bars with explicit
   unavailable states; `compact` keeps table traces to a value and bar, and
   measurement math stays in `lib/metric-trace.ts`
-- `FilterBar.tsx` — shared primary filter row and native advanced-filter disclosure
+- `FilterBar.tsx` — shared primary filter row and native advanced-filter disclosure;
+  the models variant uses four primary columns and a full-width single advanced control
 - `Pagination.tsx` — shared labelled previous/next controls with disabled states
 - `ResultSummary.tsx` — live result count, loading state and reset action
 - `FeaturedModel.tsx` — real top-verified model passport with provenance labels
@@ -82,7 +83,9 @@ Shared UI: application shell, tables, badges and the two interactive explorers
 - Filter rows wrap by content, not by a fixed grid: checkboxes use
   `whitespace-nowrap` so a label never breaks across two lines at 390px.
 - Redesigned explorers use semantic token classes, not legacy zinc utilities.
-  Recipe score traces preserve two decimals and finite/unavailable behavior.
+  Explorer and mobile metadata stays at least 12px; dense desktop table metadata
+  may remain compact. Recipe score traces preserve two decimals and
+  finite/unavailable behavior.
 
 ## Work Guidance
 

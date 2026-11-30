@@ -113,6 +113,7 @@ export function ModelExplorer({
   return (
     <div className="explorer">
       <FilterBar
+        variant="models"
         primary={
           <>
             <label className="filter-field filter-field--search">

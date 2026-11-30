@@ -50,6 +50,9 @@ plus one JSON index for browser-side filtering.
 - `--header-height` is 76px on desktop and 116px on mobile. The root
   `scroll-padding-top` uses it so skip-link and fragment targets clear the
   sticky header.
+- The leaderboard explorer keeps mobile result rows through 1023px so its
+  sticky table header never sits inside a horizontal-scroll container. The
+  shared home/family recipe-table breakpoint remains unchanged.
 - Browser surfaces are themed, never left at OS defaults: selection, caret,
   focus rings, placeholder, scrollbars, checkbox/radio accents, and the native
   `<select>` popup. Adding a native control means adding its theming.

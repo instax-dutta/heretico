@@ -51,6 +51,11 @@ function expectOrder(markup: string, markers: string[]) {
   }
 }
 
+function ruleBody(selector: string): string {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return css.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`))?.[1] ?? "";
+}
+
 describe("shared explorer controls", () => {
   it("keeps primary controls visible and advanced controls in a native disclosure", () => {
     const markup = renderToStaticMarkup(
@@ -171,6 +176,63 @@ describe("explorer page composition", () => {
 });
 
 describe("explorer layout contracts", () => {
+  it("keeps explorer rows through tablet widths so the sticky header stays in the viewport", () => {
+    const compactCss = css.replace(/\s+/g, " ");
+    expect(compactCss).toContain(
+      "@media (min-width: 721px) and (max-width: 1023px) { .recipe-desktop--explorer { display: none; }",
+    );
+    expect(compactCss).toContain(
+      "@media (min-width: 721px) and (max-width: 1023px) { .recipe-desktop--explorer { display: none; } .recipe-results--explorer { display: grid; }",
+    );
+    expect(compactCss).not.toContain(".recipe-desktop--explorer .recipe-table th { top: 0;");
+    expect(compactCss).toContain(
+      "@media (min-width: 1024px) { .recipe-desktop--explorer { display: block; }",
+    );
+    expect(compactCss).toContain(
+      "@media (min-width: 721px) { .recipe-desktop { display: block; }",
+    );
+  });
+
+  it("keeps new explorer metadata at 12px while dense desktop ids stay compact", () => {
+    for (const selector of [
+      ".page-header p.page-header__helper",
+      ".filter-field",
+      ".per-page",
+      ".pagination__status",
+      ".model-result__id",
+      ".model-result__family",
+      ".model-result__score > span",
+      ".model-result__score .badge",
+      ".model-result__metrics dt",
+      ".recipe-results--explorer .recipe-secondary",
+      ".recipe-results--explorer .recipe-result__rank",
+      ".recipe-results--explorer .recipe-result__score > span",
+      ".recipe-results--explorer .recipe-result__metrics dt",
+      ".recipe-results--explorer .recipe-result__source",
+      ".recipe-results--explorer .badge",
+    ]) {
+      expect(ruleBody(selector), selector).toMatch(/font-size:\s*12px;/);
+    }
+    expect(ruleBody(".model-table .model-secondary")).toMatch(/font-size:\s*10px;/);
+  });
+
+  it("gives model filters four primary columns and a full-width advanced control", () => {
+    const markup = renderToStaticMarkup(
+      createElement(ModelExplorer, { initialOrigins: [model()], families: [], total: 1 }),
+    );
+    expect(markup).toContain("filter-bar filter-bar--models");
+    expect(ruleBody(".filter-bar--models .filter-bar__primary")).toMatch(
+      /grid-template-columns:\s*repeat\(4, minmax\(0, 1fr\)\);/,
+    );
+    expect(ruleBody(".filter-bar--models .filter-bar__advanced-fields")).toMatch(
+      /grid-template-columns:\s*minmax\(0, 1fr\);/,
+    );
+    expect(ruleBody(".filter-bar--models .filter-bar__advanced-fields > .filter-checkbox")).toMatch(
+      /grid-column:\s*1 \/ -1;/,
+    );
+    expect(ruleBody(".filter-bar--models .filter-field--search")).toMatch(/grid-column:\s*auto;/);
+  });
+
   it("keeps sticky recipe headers and swaps desktop tables for mobile rows", () => {
     expect(css).toMatch(/\.recipe-desktop--explorer \.recipe-table th\s*\{[^}]*position:\s*sticky;/);
     expect(css).toMatch(/\.model-desktop\s*\{[^}]*display:\s*none;/);

@@ -424,7 +424,7 @@
   .page-header p.page-header__helper {
     color: var(--ink-muted);
     font-family: var(--font-data);
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .page-header__link {
@@ -1270,6 +1270,30 @@
     font-size: 11px;
   }
 
+  .recipe-results--explorer .recipe-secondary {
+    font-size: 12px;
+  }
+
+  .recipe-results--explorer .recipe-result__rank {
+    font-size: 12px;
+  }
+
+  .recipe-results--explorer .recipe-result__score > span {
+    font-size: 12px;
+  }
+
+  .recipe-results--explorer .recipe-result__metrics dt {
+    font-size: 12px;
+  }
+
+  .recipe-results--explorer .recipe-result__source {
+    font-size: 12px;
+  }
+
+  .recipe-results--explorer .badge {
+    font-size: 12px;
+  }
+
   .empty-state {
     display: grid;
     justify-items: center;
@@ -1340,7 +1364,7 @@
     gap: 6px;
     color: var(--ink-muted);
     font-family: var(--font-data);
-    font-size: 10px;
+    font-size: 12px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
   }
@@ -1429,6 +1453,22 @@
     padding: 0 16px 16px;
   }
 
+  .filter-bar--models .filter-bar__primary {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .filter-bar--models .filter-field--search {
+    grid-column: auto;
+  }
+
+  .filter-bar--models .filter-bar__advanced-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .filter-bar--models .filter-bar__advanced-fields > .filter-checkbox {
+    grid-column: 1 / -1;
+  }
+
   .filter-bar__checks {
     display: flex;
     flex-wrap: wrap;
@@ -1489,7 +1529,7 @@
     align-items: center;
     gap: 8px;
     color: var(--ink-muted);
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .per-page .field {
@@ -1563,7 +1603,7 @@
   .pagination__status {
     color: var(--ink-muted);
     font-family: var(--font-data);
-    font-size: 11px;
+    font-size: 12px;
     text-align: center;
   }
 
@@ -1597,13 +1637,14 @@
   .model-secondary {
     color: var(--ink-muted);
     font-family: var(--font-data);
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .model-table .model-secondary {
     display: block;
     overflow-wrap: anywhere;
     margin-top: 4px;
+    font-size: 10px;
   }
 
   .model-result {
@@ -1648,13 +1689,13 @@
     overflow-wrap: anywhere;
     color: var(--ink-muted);
     font-family: var(--font-data);
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .model-result__family {
     width: fit-content;
     color: var(--ink-muted);
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .model-result__family:hover {
@@ -1671,9 +1712,13 @@
   .model-result__score > span {
     color: var(--ink-muted);
     font-family: var(--font-data);
-    font-size: 9px;
+    font-size: 12px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
+  }
+
+  .model-result__score .badge {
+    font-size: 12px;
   }
 
   .model-result__metrics {
@@ -1688,7 +1733,7 @@
   .model-result__metrics dt {
     color: var(--ink-muted);
     font-family: var(--font-data);
-    font-size: 9px;
+    font-size: 12px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
   }
@@ -2052,7 +2097,9 @@
     }
 
     .filter-bar__primary,
-    .filter-bar__advanced-fields {
+    .filter-bar__advanced-fields,
+    .filter-bar--models .filter-bar__primary,
+    .filter-bar--models .filter-bar__advanced-fields {
       grid-template-columns: minmax(0, 1fr);
     }
 
@@ -2254,22 +2301,36 @@
     }
   }
 
-  @media (min-width: 721px) and (max-width: 1023px) {
-    .recipe-desktop {
-      overflow-x: auto;
-    }
-
-    .recipe-desktop--explorer .recipe-table th {
-      top: 0;
-    }
-  }
-
   @media (min-width: 721px) {
     .recipe-desktop {
       display: block;
     }
 
     .recipe-results {
+      display: none;
+    }
+  }
+
+  @media (min-width: 721px) and (max-width: 1023px) {
+    .recipe-desktop--explorer {
+      display: none;
+    }
+
+    .recipe-results--explorer {
+      display: grid;
+    }
+
+    .recipe-desktop {
+      overflow-x: auto;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .recipe-desktop--explorer {
+      display: block;
+    }
+
+    .recipe-results--explorer {
       display: none;
     }
   }
