@@ -259,7 +259,7 @@ Motion is limited to the home entrance and state feedback. Hero copy rises 10px 
 ### Assets and sharing
 
 - `public/icon.svg` uses the midnight ground, two signal-orange measurement bars and one verified-mint bar. It carries the accessible label `Heretic Directory`. The 192px Apple icon, 512px PNG and 16/32/48 ICO are generated from this master.
-- `src/app/og/route.tsx` renders a 1200x630 social card with the same mark and wordmark, the Evidence Atlas palette, a measurement rule, the fixed headline and real snapshot totals.
+- `src/app/og/route.tsx` renders a 1200x630 social card with the same mark and wordmark, the Evidence Atlas palette, a measurement rule, the current hero promise and real snapshot totals.
 - Counts come from `snapshot.totals.origins`, `rankedRecipes` and `verifiedRepos` at build time. No count is hand-written into the card.
 - `npm run build` generates `public/og.png` and `out/og.png`; metadata advertises the stable `/og.png` path without a query string.
 - The browser theme color matches the page background through the Next.js viewport export.

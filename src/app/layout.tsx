@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     template: "%s · Heretic Directory",
   },
   description:
-    "Find the best Heretic (abliterated) version of any open model. Ranked by KL divergence and refusal rate, filtered by family, size and format.",
+    "Find the cleanest Heretic version of any open-weight model. Ranked by KL divergence and refusal rate, filtered by family, size and format.",
   applicationName: "Heretic Directory",
   // The generated file is emitted at a hashed path, which the metadata API
   // renders with a query string. A static host has no such file, so the shared

@@ -65,14 +65,15 @@ export async function GET() {
               display: "flex",
               maxWidth: 1000,
               flexDirection: "column",
-              fontSize: 82,
+              fontSize: 74,
               fontWeight: 650,
               letterSpacing: "-0.035em",
               lineHeight: 1.02,
             }}
           >
-            <span>Every Heretic model,</span>
-            <span>ranked.</span>
+            <span>Find the cleanest</span>
+            <span>Heretic version of</span>
+            <span>any open-weight model.</span>
           </div>
 
           <div

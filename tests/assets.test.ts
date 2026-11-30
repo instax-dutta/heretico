@@ -27,6 +27,15 @@ describe("identity raster assets", () => {
     expect(icoSizes(new URL("../src/app/favicon.ico", import.meta.url).pathname).sort()).toEqual([16, 32, 48]);
   });
 
+  it("advertises the current hero promise in metadata and the social card", () => {
+    const layout = readFileSync(new URL("../src/app/layout.tsx", import.meta.url), "utf8");
+    const og = readFileSync(new URL("../src/app/og/route.tsx", import.meta.url), "utf8");
+    expect(layout).toContain("Find the cleanest Heretic version of any open-weight model.");
+    expect(og).toContain("Find the cleanest");
+    expect(og).toContain("Heretic version of");
+    expect(og).toContain("any open-weight model.");
+  });
+
   it("keeps the SVG master and advertised raster paths in the repository", () => {
     const master = readFileSync(new URL("../public/icon.svg", import.meta.url), "utf8");
     const layout = readFileSync(new URL("../src/app/layout.tsx", import.meta.url), "utf8");

@@ -25,7 +25,8 @@ snapshot assembly, plus real-world model-card fixtures.
   Qwen3-4B record
 - `directory.test.ts`, `artifact-title.test.ts`, `assets.test.ts`: family/model
   paging and search, human-readable artifact identity/fallbacks including real
-  repository-name quant signals, and identity raster dimensions/metadata paths
+  repository-name quant signals, identity raster dimensions, metadata paths and
+  the current hero promise in metadata and social-card source
 - `detail-ui.test.ts` — detail primitives, family/model/artifact/methodology
   composition, route and metadata contracts, evidence escaping, link status,
   measured-versus-unverified states, top-reported score labeling,
