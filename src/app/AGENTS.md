@@ -94,6 +94,8 @@ plus one JSON index for browser-side filtering.
   hundred full passes, and one aggressive crawler would spend most of it.
 - Route params are promises in this Next version: `const { id } = await params`.
 - Metadata comes from `generateMetadata`/`metadata`, with a canonical path.
+- `viewport` owns the browser theme color and dark color scheme; theme color
+  matches `--background`.
 - Page copy must not claim what the data cannot support (see methodology).
 
 ## Work Guidance

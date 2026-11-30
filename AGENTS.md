@@ -168,6 +168,8 @@ ablation recipes, and ranks them by KL divergence and refusal rate.
 
 ### Documentation Map
 
+- `PRODUCT.md` — product truth, audience, evidence limits and constraints
+- `DESIGN.md` — shipped Evidence Atlas tokens, components, motion and assets
 - `README.md` — what the directory is, how the pipeline works, commands, routes,
   scoring, verification, deploy and caveats
 - `LICENSE` — MIT for the code; model weights and cards stay with their authors
@@ -185,7 +187,7 @@ ablation recipes, and ranks them by KL divergence and refusal rate.
 - Humans first: no public JSON API. The one deliberate machine-facing surface is
   `public/llms.txt`, generated from the snapshot for AI crawlers; `robots.ts`
   welcomes those crawlers for exactly that reason and refuses bulk scrapers.
-- Functional completeness comes first; visual design is a later phase.
+- Functional completeness and the Evidence Atlas visual system are shipping requirements.
 - Commit small, atomic, revertible changes.
 
 ## Child DOX Index
