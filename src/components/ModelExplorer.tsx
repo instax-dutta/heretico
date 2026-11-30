@@ -8,25 +8,48 @@ import {
   formatKl,
   formatParams,
   formatPercent,
+  formatScore,
   originHref,
   familyHref,
 } from "@/lib/format";
-import type { ClientIndex } from "@/lib/query";
-import type { Origin } from "@/lib/types";
+import { filterBySearch, paginate } from "@/lib/directory";
+import {
+  originHasMeasurements,
+  queryForIndex,
+  readClientIndex,
+  type IndexLoadStatus,
+} from "@/lib/explorer";
+import type { Family, Origin } from "@/lib/types";
 import { FilterBar } from "./FilterBar";
 import { Pagination } from "./Pagination";
 import { ResultSummary } from "./ResultSummary";
 import { Badge, ScorePill } from "./ui";
 
 type SortKey = "score" | "name" | "params" | "downloads";
+type ModelQuery = {
+  q: string;
+  family: string;
+  size: string;
+  rankedOnly: boolean;
+  sort: SortKey;
+  page: number;
+};
 
-const PER_PAGE = 50;
+const DEFAULT_MODEL_QUERY: ModelQuery = {
+  q: "",
+  family: "",
+  size: "",
+  rankedOnly: false,
+  sort: "score",
+  page: 1,
+};
 
 function ModelScore({ origin }: { origin: Origin }) {
+  if (!originHasMeasurements(origin)) return <Badge tone="warn">unmeasured</Badge>;
   return origin.bestScore !== null ? (
     <ScorePill score={origin.bestScore} />
   ) : (
-    <Badge tone="warn">unmeasured</Badge>
+    <Badge tone="warn">no verified best</Badge>
   );
 }
 
@@ -40,28 +63,30 @@ export function ModelExplorer({
   total: number;
 }) {
   const [origins, setOrigins] = useState<Origin[] | null>(null);
-  const [q, setQ] = useState("");
-  const [family, setFamily] = useState("");
-  const [size, setSize] = useState("");
-  const [rankedOnly, setRankedOnly] = useState(false);
-  const [sort, setSort] = useState<SortKey>("score");
-  const [page, setPage] = useState(1);
+  const [status, setStatus] = useState<IndexLoadStatus>("loading");
+  const [requested, setRequested] = useState<ModelQuery>(DEFAULT_MODEL_QUERY);
+  const query = queryForIndex(status, requested, DEFAULT_MODEL_QUERY);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     // URL state is external; applying it after mount keeps hydration stable.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setQ(params.get("q") ?? "");
-    setFamily(params.get("family") ?? "");
-    setSize(params.get("size") ?? "");
+    setRequested({
+      ...DEFAULT_MODEL_QUERY,
+      q: params.get("q") ?? "",
+      family: params.get("family") ?? "",
+      size: params.get("size") ?? "",
+    });
     let cancelled = false;
     fetch("/data/index.json")
-      .then((response) => response.json() as Promise<ClientIndex>)
+      .then(readClientIndex)
       .then((index) => {
-        if (!cancelled) setOrigins(index.origins);
+        if (cancelled) return;
+        setOrigins(index.origins);
+        setStatus("ready");
       })
       .catch(() => {
-        /* keep the prerendered list */
+        if (!cancelled) setStatus("failed");
       });
     return () => {
       cancelled = true;
@@ -69,18 +94,19 @@ export function ModelExplorer({
   }, []);
 
   const source = origins ?? initialOrigins;
-
   const filtered = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    const list = source.filter((origin) => {
-      if (family && origin.familySlug !== family) return false;
-      if (size && origin.sizeClass !== size) return false;
-      if (rankedOnly && origin.bestScore === null) return false;
-      if (!needle) return true;
-      return `${origin.id} ${origin.name} ${origin.owner}`.toLowerCase().includes(needle);
+    const list = filterBySearch(
+      source,
+      query.q,
+      (origin) => `${origin.id} ${origin.name} ${origin.owner}`,
+    ).filter((origin) => {
+      if (query.family && origin.familySlug !== query.family) return false;
+      if (query.size && origin.sizeClass !== query.size) return false;
+      if (query.rankedOnly && !originHasMeasurements(origin)) return false;
+      return true;
     });
     return list.sort((a, b) => {
-      switch (sort) {
+      switch (query.sort) {
         case "name":
           return a.displayName.localeCompare(b.displayName) || a.id.localeCompare(b.id);
         case "params":
@@ -91,29 +117,31 @@ export function ModelExplorer({
           return (b.bestScore ?? -1) - (a.bestScore ?? -1) || b.downloadsAllTime - a.downloadsAllTime;
       }
     });
-  }, [source, q, family, size, rankedOnly, sort]);
+  }, [source, query]);
 
-  // One table row is ~8 elements, so rendering every origin at once costs
-  // thousands of DOM nodes on the slowest connection. Page it like the
-  // leaderboard does.
-  const pageCount = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
-  const current = Math.min(page, pageCount);
-  const visible = filtered.slice((current - 1) * PER_PAGE, current * PER_PAGE);
-  const resetDisabled = q === "" && family === "" && size === "" && !rankedOnly && sort === "score" && page === 1;
+  const result = paginate(filtered, query.page, 50);
+  const resetDisabled =
+    query.q === "" &&
+    query.family === "" &&
+    query.size === "" &&
+    !query.rankedOnly &&
+    query.sort === "score" &&
+    query.page === 1;
+
+  function patch(part: Partial<ModelQuery>) {
+    if (status !== "ready") return;
+    setRequested((current) => ({ ...current, ...part, page: part.page ?? 1 }));
+  }
 
   function reset() {
-    setQ("");
-    setFamily("");
-    setSize("");
-    setRankedOnly(false);
-    setSort("score");
-    setPage(1);
+    setRequested(DEFAULT_MODEL_QUERY);
   }
 
   return (
-    <div className="explorer">
+    <div className="explorer" data-index-state={status}>
       <FilterBar
         variant="models"
+        disabled={status !== "ready"}
         primary={
           <>
             <label className="filter-field filter-field--search">
@@ -121,11 +149,8 @@ export function ModelExplorer({
               <input
                 type="search"
                 autoComplete="off"
-                value={q}
-                onChange={(event) => {
-                  setQ(event.target.value);
-                  setPage(1);
-                }}
+                value={query.q}
+                onChange={(event) => patch({ q: event.target.value })}
                 placeholder="The original model, e.g. Qwen3-4B"
                 className="field"
               />
@@ -134,11 +159,8 @@ export function ModelExplorer({
             <label className="filter-field">
               Family
               <select
-                value={family}
-                onChange={(event) => {
-                  setFamily(event.target.value);
-                  setPage(1);
-                }}
+                value={query.family}
+                onChange={(event) => patch({ family: event.target.value })}
                 className="field"
               >
                 <option value="">All families</option>
@@ -153,11 +175,8 @@ export function ModelExplorer({
             <label className="filter-field">
               Parameters
               <select
-                value={size}
-                onChange={(event) => {
-                  setSize(event.target.value);
-                  setPage(1);
-                }}
+                value={query.size}
+                onChange={(event) => patch({ size: event.target.value })}
                 className="field"
               >
                 <option value="">Any size</option>
@@ -172,11 +191,8 @@ export function ModelExplorer({
             <label className="filter-field">
               Sort
               <select
-                value={sort}
-                onChange={(event) => {
-                  setSort(event.target.value as SortKey);
-                  setPage(1);
-                }}
+                value={query.sort}
+                onChange={(event) => patch({ sort: event.target.value as SortKey })}
                 className="field"
               >
                 <option value="score">Best score</option>
@@ -191,11 +207,8 @@ export function ModelExplorer({
           <label className="filter-checkbox">
             <input
               type="checkbox"
-              checked={rankedOnly}
-              onChange={(event) => {
-                setRankedOnly(event.target.checked);
-                setPage(1);
-              }}
+              checked={query.rankedOnly}
+              onChange={(event) => patch({ rankedOnly: event.target.checked })}
             />
             Measured versions only
           </label>
@@ -203,18 +216,27 @@ export function ModelExplorer({
       />
 
       <ResultSummary
-        count={filtered.length}
+        count={result.total}
         singular="model"
         plural="models"
         total={total}
         totalLabel="with a Heretic conversion"
-        loading={origins === null}
+        loading={status === "loading"}
+        failed={status === "failed"}
         onReset={reset}
         resetDisabled={resetDisabled}
       />
 
-      <section className="explorer-results" aria-label="Model results" aria-busy={origins === null}>
-        {visible.length > 0 ? (
+      <section
+        className="explorer-results"
+        aria-label="Model results"
+        aria-busy={status === "loading"}
+      >
+        {status === "loading" && result.total === 0 && total > 0 ? (
+          <div className="empty-state">
+            <p>Loading the full model index…</p>
+          </div>
+        ) : result.items.length > 0 ? (
           <>
             <div className="model-desktop table-shell">
               <table className="model-table">
@@ -232,7 +254,7 @@ export function ModelExplorer({
                   </tr>
                 </thead>
                 <tbody>
-                  {visible.map((origin) => (
+                  {result.items.map((origin) => (
                     <tr key={origin.id}>
                       <td>
                         <a href={originHref(origin.id)} title={origin.id}>
@@ -262,7 +284,7 @@ export function ModelExplorer({
             </div>
 
             <ol className="model-results" aria-label="Models">
-              {visible.map((origin) => (
+              {result.items.map((origin) => (
                 <li className="model-result" key={origin.id}>
                   <div className="model-result__top">
                     <div className="model-result__identity">
@@ -316,8 +338,152 @@ export function ModelExplorer({
         )}
       </section>
 
-      {pageCount > 1 ? (
-        <Pagination page={current} pageCount={pageCount} onPageChange={setPage} />
+      {status === "ready" && result.pageCount > 1 ? (
+        <Pagination page={result.page} pageCount={result.pageCount} onPageChange={(page) => patch({ page })} />
+      ) : null}
+    </div>
+  );
+}
+
+export type FamilyDirectoryEntry = Family & { topReportedScore: number | null };
+export type ModelDirectoryEntry = Pick<
+  Origin,
+  "id" | "displayName" | "owner" | "paramsB" | "paramsActiveB" | "moe"
+>;
+
+export function FamilyExplorer({ families }: { families: FamilyDirectoryEntry[] }) {
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const filtered = useMemo(
+    () => filterBySearch(families, query, (family) => `${family.label} ${family.slug}`),
+    [families, query],
+  );
+  const result = paginate(filtered, page);
+
+  return (
+    <div className="directory-explorer">
+      <label className="directory-search">
+        Search families
+        <input
+          type="search"
+          className="field"
+          autoComplete="off"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setPage(1);
+          }}
+          placeholder="Qwen, Gemma, Llama…"
+        />
+      </label>
+      <p className="directory-summary" aria-live="polite">
+        {result.total} {result.total === 1 ? "family" : "families"}
+      </p>
+
+      {result.items.length > 0 ? (
+        <ol className="family-directory" aria-label="Model families">
+          {result.items.map((family) => (
+            <li key={family.slug}>
+              <a className="family-row" href={familyHref(family.slug)}>
+                <div className="family-row__identity">
+                  <strong>{family.label}</strong>
+                  <span>{family.originCount} models</span>
+                </div>
+                <dl className="family-row__facts">
+                  <div>
+                    <dt>Measured</dt>
+                    <dd>{family.rankedRecipeCount} ranked conversions</dd>
+                  </div>
+                  <div>
+                    <dt>Top reported score</dt>
+                    <dd className="family-row__score">{formatScore(family.topReportedScore, 2)}</dd>
+                  </div>
+                  <div className="family-row__downloads">
+                    <dt>Downloads</dt>
+                    <dd>{formatCompact(family.downloadsAllTime)}</dd>
+                  </div>
+                </dl>
+              </a>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <div className="empty-state">
+          <h2>No family matches that search.</h2>
+          <p>Try a broader model line such as Qwen, Gemma or Llama.</p>
+          <button type="button" className="button-secondary" onClick={() => setQuery("")}>
+            Reset search
+          </button>
+        </div>
+      )}
+
+      {result.pageCount > 1 ? (
+        <Pagination page={result.page} pageCount={result.pageCount} onPageChange={setPage} />
+      ) : null}
+    </div>
+  );
+}
+
+export function FamilyModels({ measured }: { measured: ModelDirectoryEntry[] }) {
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const filtered = useMemo(
+    () => filterBySearch(measured, query, (origin) => `${origin.displayName} ${origin.id} ${origin.owner}`),
+    [measured, query],
+  );
+  const result = paginate(filtered, page);
+
+  if (measured.length === 0) {
+    return <p className="directory-summary">No measured models in this family</p>;
+  }
+
+  return (
+    <div className="directory-explorer">
+      <label className="directory-search">
+        Search models in this family
+        <input
+          type="search"
+          className="field"
+          autoComplete="off"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setPage(1);
+          }}
+          placeholder="Original model name"
+        />
+      </label>
+      <p className="directory-summary" aria-live="polite">
+        {result.total} measured {result.total === 1 ? "model" : "models"}
+      </p>
+
+      {result.items.length > 0 ? (
+        <ol className="model-directory" aria-label="Measured models in this family">
+          {result.items.map((origin) => (
+            <li key={origin.id}>
+              <a href={originHref(origin.id)}>
+                <div>
+                  <strong>{origin.displayName}</strong>
+                  <span className="model-directory__id">{origin.id}</span>
+                </div>
+                <span className="model-directory__params">
+                  {formatParams(origin.paramsB, origin.paramsActiveB, origin.moe)}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <div className="empty-state">
+          <h2>No measured model matches that search.</h2>
+          <button type="button" className="button-secondary" onClick={() => setQuery("")}>
+            Reset search
+          </button>
+        </div>
+      )}
+
+      {result.pageCount > 1 ? (
+        <Pagination page={result.page} pageCount={result.pageCount} onPageChange={setPage} />
       ) : null}
     </div>
   );

@@ -46,16 +46,30 @@ export default function HomePage() {
             Search the original model name. We group every conversion we discover, show the
             strongest evidence, and explain what the numbers mean.
           </p>
+          <p className="hero__definition">
+            Heretic is a tool that removes a model’s refusal behavior; abliteration is the name for
+            that weight-changing process.
+          </p>
           <div className="hero__search">
             <SearchForm id="home-model-search" submitLabel="Search models" />
           </div>
           <p className="hero__helper" id="home-search-help">
             Use the base model name, not “uncensored” or “Heretic”. For example, search Qwen3-4B.
           </p>
-          <a className="hero__secondary" href="/methodology/">
-            How ranking works
-            <ArrowRight size={15} weight="bold" aria-hidden="true" />
-          </a>
+          <div className="hero__actions">
+            <a
+              className="button-primary"
+              href="/methodology/#plain-language"
+              aria-label="New here? Read the plain-language guide"
+            >
+              New here?
+              <ArrowRight size={15} weight="bold" aria-hidden="true" />
+            </a>
+            <a className="hero__secondary" href="/methodology/">
+              How ranking works
+              <ArrowRight size={15} weight="bold" aria-hidden="true" />
+            </a>
+          </div>
         </div>
         {featured ? <FeaturedModel row={featured} /> : null}
       </section>

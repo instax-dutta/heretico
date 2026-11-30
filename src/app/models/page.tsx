@@ -20,7 +20,6 @@ export default function ModelsPage() {
   return (
     <div className="explorer-page">
       <header className="page-header">
-        <p className="eyebrow">Models</p>
         <h1>Find a model</h1>
         <p>
           Search the original model you already run. Every Heretic conversion and derivative is

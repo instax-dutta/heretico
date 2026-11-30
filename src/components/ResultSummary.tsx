@@ -8,6 +8,7 @@ export function ResultSummary({
   total,
   totalLabel,
   loading,
+  failed = false,
   onReset,
   resetDisabled,
   children,
@@ -18,6 +19,7 @@ export function ResultSummary({
   total: number;
   totalLabel: string;
   loading: boolean;
+  failed?: boolean;
   onReset: () => void;
   resetDisabled: boolean;
   children?: ReactNode;
@@ -31,6 +33,12 @@ export function ResultSummary({
         </span>
         {loading ? <span className="result-summary__loading">Loading full index…</span> : null}
       </p>
+      {failed ? (
+        <p className="result-summary__warning" role="alert">
+          Full index unavailable. Showing the prerendered selection; filters are paused. Reload the
+          page to retry.
+        </p>
+      ) : null}
       <div className="result-summary__actions">
         {children}
         <button

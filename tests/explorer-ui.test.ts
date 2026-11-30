@@ -9,10 +9,11 @@ import { LeaderboardExplorer } from "@/components/LeaderboardExplorer";
 import { ModelExplorer } from "@/components/ModelExplorer";
 import { Pagination } from "@/components/Pagination";
 import { ResultSummary } from "@/components/ResultSummary";
-import { getTopRows } from "@/lib/dataset";
+import { getOrigin, getTopRows } from "@/lib/dataset";
 import type { Origin } from "@/lib/types";
 
 const css = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
+const cssRules = Array.from(css.matchAll(/([^{}]+)\{([^{}]*)\}/g));
 
 function model(overrides: Partial<Origin> = {}): Origin {
   return {
@@ -51,9 +52,14 @@ function expectOrder(markup: string, markers: string[]) {
   }
 }
 
+function ruleBodies(selector: string): string[] {
+  return cssRules
+    .filter((rule) => rule[1].split(",").map((entry) => entry.trim()).includes(selector))
+    .map((rule) => rule[2]);
+}
+
 function ruleBody(selector: string): string {
-  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return css.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`))?.[1] ?? "";
+  return ruleBodies(selector)[0] ?? "";
 }
 
 describe("shared explorer controls", () => {
@@ -69,6 +75,17 @@ describe("shared explorer controls", () => {
     expect(markup).toContain("Advanced filters");
     expect(markup.indexOf('name="q"')).toBeLessThan(markup.indexOf("<details"));
     expect(markup.indexOf("<details")).toBeLessThan(markup.indexOf('name="kind"'));
+  });
+
+  it("can disable filters until the full index is ready", () => {
+    const markup = renderToStaticMarkup(
+      createElement(FilterBar, {
+        primary: createElement("input", { name: "q", "aria-label": "Search" }),
+        advanced: createElement("input", { name: "kind", "aria-label": "Artifact type" }),
+        disabled: true,
+      }),
+    );
+    expect(markup).toMatch(/<fieldset[^>]*disabled=""/);
   });
 
   it("announces result counts and loading state politely", () => {
@@ -90,6 +107,27 @@ describe("shared explorer controls", () => {
     expect(markup).toContain("Loading full index");
     expect(markup).toContain("Reset filters");
     expect(markup).toContain("with a Heretic conversion");
+  });
+
+  it("names a failed full-index request and keeps the partial-result fallback explicit", () => {
+    const markup = renderToStaticMarkup(
+      createElement(ResultSummary, {
+        count: 50,
+        singular: "model",
+        plural: "models",
+        total: 1178,
+        totalLabel: "with a Heretic conversion",
+        loading: false,
+        failed: true,
+        onReset: () => {},
+        resetDisabled: true,
+      }),
+    );
+    expect(markup).toContain('aria-busy="false"');
+    expect(markup).not.toContain("Loading full index");
+    expect(markup).toContain("Full index unavailable");
+    expect(markup).toContain("prerendered selection");
+    expect(markup).toContain("filters are paused");
   });
 
   it.each([
@@ -124,6 +162,12 @@ describe("explorer page composition", () => {
     expect(markup).toContain("Search the original model you already run.");
     expect(markup).toContain("Search Qwen3-4B, not Qwen3-4B-Uncensored-Heretic.");
     expect(markup).toContain('href="#glossary"');
+    expect(markup).not.toContain('class="eyebrow">Models<');
+  });
+
+  it("does not put a published-conversions kicker above the leaderboard H1", () => {
+    const markup = renderToStaticMarkup(createElement(LeaderboardPage));
+    expect(markup).not.toContain('class="eyebrow">Published conversions<');
   });
 
   it("renders leaderboard score traces and advanced filters without Unicode arrows", () => {
@@ -138,6 +182,8 @@ describe("explorer page composition", () => {
     );
 
     expect(markup).toContain("Advanced filters");
+    expect(markup).toMatch(/<fieldset[^>]*disabled=""/);
+    expect(markup).not.toContain("Include unmeasured");
     expect(markup).toContain("metric metric--score metric--compact");
     expect(markup).toContain('aria-live="polite"');
     expect(markup).not.toMatch(/[←→↑↓]/);
@@ -163,6 +209,17 @@ describe("explorer page composition", () => {
       "<dt>Versions</dt><dd>3</dd>",
       "<dt>Downloads</dt><dd>1.2K</dd>",
     ]);
+  });
+
+  it("shows no verified best for a measured model without labelling it unmeasured", () => {
+    const origin = getOrigin("Qwen/Qwen3-4B")!;
+    const markup = renderToStaticMarkup(
+      createElement(ModelExplorer, { initialOrigins: [origin], families: [], total: 1 }),
+    );
+    expect(origin.bestScore).toBeNull();
+    expect(origin.rankedCount).toBeGreaterThan(0);
+    expect(markup).toContain("no verified best");
+    expect(markup).not.toContain(">unmeasured<");
   });
 
   it("gives an empty model search recovery copy and a reset action", () => {
@@ -231,6 +288,18 @@ describe("explorer layout contracts", () => {
       /grid-column:\s*1 \/ -1;/,
     );
     expect(ruleBody(".filter-bar--models .filter-field--search")).toMatch(/grid-column:\s*auto;/);
+  });
+
+  it("pairs mobile primary filters in two columns with search full width", () => {
+    const compactCss = css.replace(/\s+/g, " ");
+    expect(compactCss).toMatch(
+      /@media \(max-width: 720px\) \{\s*\.site-shell \{[^}]*\}\s*\.filter-bar__primary,\s*\.filter-bar__advanced-fields,\s*\.filter-bar--models \.filter-bar__primary,\s*\.filter-bar--models \.filter-bar__advanced-fields \{\s*grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\);/,
+    );
+    expect(compactCss).toMatch(
+      /@media \(max-width: 720px\)[\s\S]*?\.filter-field--search \{\s*grid-column: 1 \/ -1;/,
+    );
+    expect(ruleBody(".filter-field .field")).toMatch(/min-height:\s*44px;/);
+    expect(ruleBody(".filter-checkbox")).toMatch(/min-height:\s*44px;/);
   });
 
   it("keeps sticky recipe headers and swaps desktop tables for mobile rows", () => {

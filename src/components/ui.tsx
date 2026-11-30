@@ -50,15 +50,9 @@ export function Badge({
   );
 }
 
-export function scoreTone(score: number): "good" | "neutral" | "warn" {
-  if (score >= 95) return "good";
-  if (score >= 85) return "neutral";
-  return "warn";
-}
-
 export function ScorePill({ score }: { score: number }) {
   return (
-    <Badge tone={scoreTone(score)} className="score-pill">
+    <Badge tone="accent" className="score-pill">
       {formatScore(score, 2)}
     </Badge>
   );

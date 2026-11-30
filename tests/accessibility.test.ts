@@ -8,15 +8,21 @@ import { VerificationBadge } from "@/components/ui";
 import { getTopRows } from "@/lib/dataset";
 
 const css = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
+const cssRules = Array.from(css.matchAll(/([^{}]+)\{([^{}]*)\}/g));
 
 function token(name: string): string | undefined {
   const root = css.match(/:root\s*\{([^}]*)\}/)?.[1] ?? "";
   return root.match(new RegExp(`--${name}:\\s*(#[0-9a-f]{6}|\\d+px)`, "i"))?.[1];
 }
 
+function ruleBodies(selector: string): string[] {
+  return cssRules
+    .filter((rule) => rule[1].split(",").map((entry) => entry.trim()).includes(selector))
+    .map((rule) => rule[2]);
+}
+
 function ruleBody(selector: string): string {
-  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return css.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`))?.[1] ?? "";
+  return ruleBodies(selector)[0] ?? "";
 }
 
 function luminance(hex: string): number {
@@ -100,5 +106,41 @@ describe("shell accessibility contracts", () => {
     expect(markup).not.toContain(">verified<");
     expect(markup).toContain("not an independent evaluation");
     expect(markup).toContain("sr-only");
+  });
+
+  it("keeps mobile home, passport, result-row and footer evidence at 12px", () => {
+    for (const selector of [
+      ".data-strip .stat__label",
+      ".data-strip .stat__hint",
+      ".metric-legend",
+      ".score-pill",
+      ".model-passport__canonical",
+      ".model-passport__facts dt",
+      ".model-passport__repo",
+      ".model-passport__author",
+      ".model-passport__note",
+      ".model-passport .badge",
+      ".model-passport .metric__label",
+      ".model-passport .metric__direction",
+      ".recipe-results .recipe-secondary",
+      ".recipe-results .recipe-result__rank",
+      ".recipe-results .recipe-result__score > span",
+      ".recipe-results .recipe-result__metrics dt",
+      ".recipe-results .recipe-result__source",
+      ".recipe-results .badge",
+      ".family-tile > span",
+      ".family-tile__score",
+      ".breadcrumbs",
+      ".footer-bottom",
+    ]) {
+      expect(ruleBodies(selector).some((body) => /font-size:\s*12px;/.test(body)), selector).toBe(true);
+    }
+  });
+
+  it("gives the brand, menu toggle and footer navigation 44px targets", () => {
+    expect(ruleBody(".brand")).toMatch(/min-height:\s*44px;/);
+    expect(ruleBody(".menu-toggle")).toMatch(/width:\s*44px;/);
+    expect(ruleBody(".menu-toggle")).toMatch(/height:\s*44px;/);
+    expect(ruleBody(".footer-links a")).toMatch(/min-height:\s*44px;/);
   });
 });

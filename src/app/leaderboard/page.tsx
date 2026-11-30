@@ -26,7 +26,6 @@ export default function LeaderboardPage() {
   return (
     <div className="explorer-page">
       <header className="page-header">
-        <p className="eyebrow">Published conversions</p>
         <h1>Leaderboard</h1>
         <p>
           Compare published Heretic conversions by weight drift and remaining refusals. One row is

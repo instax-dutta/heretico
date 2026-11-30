@@ -13,7 +13,7 @@ import {
   type SortKey,
 } from "@/lib/query";
 import { SIZE_CLASSES } from "@/lib/naming";
-import type { ClientIndex } from "@/lib/query";
+import { queryForIndex, readClientIndex, type IndexLoadStatus } from "@/lib/explorer";
 import { FilterBar } from "./FilterBar";
 import { Pagination } from "./Pagination";
 import { RecipeTable } from "./RecipeTable";
@@ -49,22 +49,26 @@ export function LeaderboardExplorer({
   versions: string[];
   total: number;
 }) {
-  const [query, setQuery] = useState<LeaderboardQuery>(DEFAULT_QUERY);
+  const [requested, setRequested] = useState<LeaderboardQuery>(DEFAULT_QUERY);
   const [rows, setRows] = useState<LeaderboardRow[] | null>(null);
+  const [status, setStatus] = useState<IndexLoadStatus>("loading");
+  const query = queryForIndex(status, requested, DEFAULT_QUERY);
 
   useEffect(() => {
     // The URL is external state in a static export. Applying it after mount is
     // what keeps the prerendered first page and the hydrated page identical.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setQuery(parseQuery(new URLSearchParams(window.location.search)));
+    setRequested(parseQuery(new URLSearchParams(window.location.search)));
     let cancelled = false;
     fetch("/data/index.json")
-      .then((response) => response.json() as Promise<ClientIndex>)
+      .then(readClientIndex)
       .then((index) => {
-        if (!cancelled) setRows(buildLeaderboardRows(index));
+        if (cancelled) return;
+        setRows(buildLeaderboardRows(index));
+        setStatus("ready");
       })
       .catch(() => {
-        /* keep the prerendered first page */
+        if (!cancelled) setStatus("failed");
       });
     return () => {
       cancelled = true;
@@ -72,7 +76,8 @@ export function LeaderboardExplorer({
   }, []);
 
   function update(next: LeaderboardQuery) {
-    setQuery(next);
+    if (status !== "ready") return;
+    setRequested(next);
     const params = queryToSearchParams(next).toString();
     window.history.replaceState(null, "", params ? `?${params}` : window.location.pathname);
   }
@@ -86,8 +91,9 @@ export function LeaderboardExplorer({
   const resetDisabled = queryToSearchParams(query).toString() === "";
 
   return (
-    <div className="explorer">
+    <div className="explorer" data-index-state={status}>
       <FilterBar
+        disabled={status !== "ready"}
         primary={
           <>
             <label className="filter-field filter-field--search">
@@ -246,14 +252,6 @@ export function LeaderboardExplorer({
                 />
                 Has benchmarks
               </label>
-              <label className="filter-checkbox">
-                <input
-                  type="checkbox"
-                  checked={!query.rankedOnly}
-                  onChange={(event) => patch({ rankedOnly: !event.target.checked })}
-                />
-                Include unmeasured
-              </label>
             </div>
           </>
         }
@@ -265,7 +263,8 @@ export function LeaderboardExplorer({
         plural={query.rankedOnly ? "measured conversions" : "conversions"}
         total={total}
         totalLabel="conversion attempts"
-        loading={rows === null}
+        loading={status === "loading"}
+        failed={status === "failed"}
         onReset={() => update({ ...DEFAULT_QUERY })}
         resetDisabled={resetDisabled}
       >
@@ -273,6 +272,7 @@ export function LeaderboardExplorer({
           Per page
           <select
             value={query.perPage}
+            disabled={status !== "ready"}
             onChange={(event) => patch({ perPage: Number(event.target.value) })}
             className="field"
           >
@@ -285,7 +285,11 @@ export function LeaderboardExplorer({
         </label>
       </ResultSummary>
 
-      <section className="explorer-results" aria-label="Leaderboard results" aria-busy={rows === null}>
+      <section
+        className="explorer-results"
+        aria-label="Leaderboard results"
+        aria-busy={status === "loading"}
+      >
         {result.rows.length > 0 ? (
           <>
             <RecipeTable rows={result.rows} showScoreBars />
@@ -303,11 +307,13 @@ export function LeaderboardExplorer({
         )}
       </section>
 
-      <Pagination
-        page={result.page}
-        pageCount={result.pageCount}
-        onPageChange={(page) => patch({ page })}
-      />
+      {status === "ready" ? (
+        <Pagination
+          page={result.page}
+          pageCount={result.pageCount}
+          onPageChange={(page) => patch({ page })}
+        />
+      ) : null}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageIntro } from "@/components/PageIntro";
+import { FamilyModels } from "@/components/ModelExplorer";
 import { RecipeTable } from "@/components/RecipeTable";
 import { Breadcrumbs, MetricLegend, Stat } from "@/components/ui";
 import { getFamily, getFamilyOrigins, getLeaderboardRows, getSnapshot } from "@/lib/dataset";
@@ -78,33 +79,43 @@ export default async function FamilyPage({ params }: PageProps<"/families/[slug]
             <p>Open a model to inspect every measured version and downloadable artifact.</p>
           </div>
         </div>
-        <ol className="model-directory">
-          {origins.map((origin) => (
-            <li key={origin.id}>
-              <a href={originHref(origin.id)}>
-                <div>
-                  <strong>{origin.displayName}</strong>
-                  <span className="model-directory__id">{origin.id}</span>
-                </div>
-                <span className="model-directory__params">
-                  {formatParams(origin.paramsB, origin.paramsActiveB, origin.moe)}
-                </span>
-              </a>
-            </li>
-          ))}
-        </ol>
+        <FamilyModels
+          measured={origins
+            .filter((origin) => origin.recipeCount > 0)
+            .map((origin) => ({
+              id: origin.id,
+              displayName: origin.displayName,
+              owner: origin.owner,
+              paramsB: origin.paramsB,
+              paramsActiveB: origin.paramsActiveB,
+              moe: origin.moe,
+            }))}
+        />
+        {unmeasured.length > 0 ? (
+          <details className="panel unmeasured-panel">
+            <summary>Unmeasured models ({unmeasured.length})</summary>
+            <p>
+              These models have conversions, but their publishers did not report both KL and
+              refusal numbers.
+            </p>
+            <ol className="model-directory" aria-label="Unmeasured models in this family">
+              {unmeasured.map((origin) => (
+                <li key={origin.id}>
+                  <a href={originHref(origin.id)}>
+                    <div>
+                      <strong>{origin.displayName}</strong>
+                      <span className="model-directory__id">{origin.id}</span>
+                    </div>
+                    <span className="model-directory__params">
+                      {formatParams(origin.paramsB, origin.paramsActiveB, origin.moe)}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </details>
+        ) : null}
       </section>
-
-      {unmeasured.length > 0 ? (
-        <section className="panel unmeasured-panel" aria-labelledby="family-unmeasured-title">
-          <h2 id="family-unmeasured-title">Unmeasured models</h2>
-          <p>
-            These models have conversions, but their publishers did not report both KL and
-            refusal numbers.
-          </p>
-          <p>{unmeasured.map((origin) => origin.displayName).join(", ")}</p>
-        </section>
-      ) : null}
 
       <a className="page-header__link" href="/methodology/">
         How ranking works

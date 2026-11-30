@@ -34,7 +34,8 @@ export default function MethodologyPage() {
               better) and <strong>refusals</strong> (how many harmful prompts the model still
               refuses, lower is better). This site combines them into one score, groups the
               different file formats of the same ablation together so they cannot compete with
-              each other, and shows you the best verified version of every model.
+              each other, and shows a best verified version when the published provenance supports
+              one.
             </p>
             <p className="methodology-secondary">
               The rest of this page is the exact version: the formula, the tie-breaks, and the

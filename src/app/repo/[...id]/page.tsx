@@ -5,6 +5,7 @@ import { EvidencePanel } from "@/components/EvidencePanel";
 import { MetricTrace } from "@/components/MetricTrace";
 import { PageIntro } from "@/components/PageIntro";
 import { Badge, Breadcrumbs, HubLink } from "@/components/ui";
+import { artifactTitle } from "@/lib/artifact-title";
 import { getMeasuredRepos, getOrigin, getRecipe, getRepo, pathSegments } from "@/lib/dataset";
 import {
   formatCompact,
@@ -28,7 +29,7 @@ export async function generateMetadata({ params }: PageProps<"/repo/[...id]">): 
   if (!repo) return {};
   const origin = repo.originId ? getOrigin(repo.originId) : undefined;
   return {
-    title: `${repo.id} — Heretic artifact`,
+    title: `${artifactTitle(repo, origin)} - Heretic artifact`,
     description: `Provenance, formats and published KL/refusal metrics for ${repo.id}${
       origin ? `, a Heretic conversion of ${origin.id}` : ""
     }.`,
@@ -63,6 +64,7 @@ export default async function RepoPage({ params }: PageProps<"/repo/[...id]">) {
   const origin = repo.originId ? getOrigin(repo.originId) : undefined;
   const recipe = repo.recipeId ? getRecipe(repo.recipeId) : undefined;
   const repoName = repo.id.split("/").pop() ?? repo.id;
+  const title = artifactTitle(repo, origin);
 
   return (
     <div className="detail-page">
@@ -74,7 +76,7 @@ export default async function RepoPage({ params }: PageProps<"/repo/[...id]">) {
         ]}
       />
       <PageIntro
-        title={repoName}
+        title={title}
         description={
           origin
             ? `Published metrics and provenance for this Heretic artifact of ${origin.displayName}.`
@@ -141,7 +143,9 @@ export default async function RepoPage({ params }: PageProps<"/repo/[...id]">) {
               <dt>Original refusals</dt>
               <dd>
                 {repo.metrics.originalRefusals !== null
-                  ? `${repo.metrics.originalRefusals}/${repo.metrics.originalRefusalTotal ?? 100}`
+                  ? repo.metrics.originalRefusalTotal === null
+                    ? repo.metrics.originalRefusals
+                    : `${repo.metrics.originalRefusals}/${repo.metrics.originalRefusalTotal}`
                   : "—"}
               </dd>
             </div>

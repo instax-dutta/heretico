@@ -12,12 +12,14 @@ export function MetricTrace(props: MetricTraceProps) {
   let display: string;
   let direction: string;
   let percent: number | null;
+  let overCap = false;
 
   if (props.metric === "kl") {
     label = "KL divergence";
-    direction = "Lower is better · logarithmic scale";
+    direction = "Lower is better · logarithmic scale · bar caps at KL 10";
     percent = klTracePercent(props.value);
-    display = percent === null ? "Unavailable" : formatKl(props.value);
+    overCap = props.value !== null && Number.isFinite(props.value) && props.value > 10;
+    display = percent === null ? "Unavailable" : `${formatKl(props.value)}${overCap ? " (over cap)" : ""}`;
   } else if (props.metric === "refusals") {
     label = "Refusals";
     direction = "Lower is better";
@@ -40,6 +42,7 @@ export function MetricTrace(props: MetricTraceProps) {
     <div
       className={`metric metric--${props.metric}${props.compact ? " metric--compact" : ""}`}
       data-unavailable={unavailable || undefined}
+      data-over-cap={overCap || undefined}
     >
       <div className="metric__heading">
         <span className="metric__label">{label}</span>

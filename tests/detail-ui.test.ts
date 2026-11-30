@@ -37,9 +37,20 @@ import { originHref, repoHref } from "@/lib/format";
 import { SITE_URL } from "@/lib/site";
 
 const css = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
+const cssRules = Array.from(css.matchAll(/([^{}]+)\{([^{}]*)\}/g));
 
 function text(markup: string): string {
   return markup.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function ruleBodies(selector: string): string[] {
+  return cssRules
+    .filter((rule) => rule[1].split(",").map((entry) => entry.trim()).includes(selector))
+    .map((rule) => rule[2]);
+}
+
+function ruleBody(selector: string): string {
+  return ruleBodies(selector)[0] ?? "";
 }
 
 function modelProps(id: string) {
@@ -153,10 +164,9 @@ describe("detail page primitives", () => {
       ".artifact-result__kind",
       ".artifact-date",
     ];
-    const pattern = selectors
-      .map((selector) => selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-      .join(",\\s*");
-    expect(css).toMatch(new RegExp(`${pattern}\\s*\\{[^}]*font-size:\\s*12px;`));
+    for (const selector of selectors) {
+      expect(ruleBodies(selector).some((body) => /font-size:\s*12px;/.test(body)), selector).toBe(true);
+    }
   });
 
   it("links methodology navigation to every required section", () => {
@@ -199,7 +209,27 @@ describe("detail page primitives", () => {
   });
 });
 
+describe("home newcomer entry", () => {
+  it("defines Heretic and abliteration before asking a newcomer to search", () => {
+    const markup = renderToStaticMarkup(HomePage());
+    const definition = "Heretic is a tool that removes a model’s refusal behavior; abliteration is the name for that weight-changing process.";
+    expect(markup).toContain(definition);
+    expect(markup.indexOf(definition)).toBeLessThan(markup.indexOf('id="home-model-search"'));
+    expect(markup).toContain("New here?");
+    expect(markup).toContain('href="/methodology/#plain-language"');
+  });
+});
+
 describe("family directory pages", () => {
+  it("renders a bounded, searchable family directory rather than every group", () => {
+    const markup = renderToStaticMarkup(FamiliesPage());
+    expect(markup.match(/class="family-row"/g)).toHaveLength(24);
+    expect(markup).toContain('type="search"');
+    expect(markup).toContain("Search families");
+    expect(markup).toContain('aria-label="Pagination"');
+    expect(text(markup)).toContain("Page 1 of");
+  });
+
   it("renders an editorial family index with measured counts and two-decimal top reported scores", () => {
     const markup = renderToStaticMarkup(FamiliesPage());
     const family = getFamily("qwen-3-5")!;
@@ -247,6 +277,9 @@ describe("family directory pages", () => {
     expect(markup).toContain("recipe-desktop");
     expect(markup).toContain('href="/models/qwen/qwen3.5-0.8b/"');
     expect(markup).toContain('href="/methodology/"');
+    expect(markup).toContain("<details class=\"panel unmeasured-panel\"");
+    expect(markup).toContain("Search models in this family");
+    expect(markup.match(/class="model-directory"/g)).toHaveLength(2);
   });
 
   it("uses the measured-but-unverified empty state when a family has no verified best", async () => {
@@ -265,10 +298,21 @@ describe("family directory pages", () => {
     expect(measured.recipeCount).toBeGreaterThan(0);
     const markup = renderToStaticMarkup(await FamilyPage(familyProps("qwen-3")));
     const panel = markup.match(
-      /<section class="panel unmeasured-panel"[\s\S]*?<\/section>/,
+      /<details class="panel unmeasured-panel"[\s\S]*?<\/details>/,
     )?.[0];
     expect(panel).toBeDefined();
     expect(text(panel!)).not.toMatch(/(?:^|, )Qwen3-4B(?:,|$)/);
+  });
+
+  it("does not offer a measured-model search when the family has no measurements", async () => {
+    const family = getSnapshot().families.find(
+      (candidate) => candidate.originCount > 0 && candidate.rankedRecipeCount === 0,
+    );
+    expect(family).toBeDefined();
+    const markup = renderToStaticMarkup(await FamilyPage(familyProps(family!.slug)));
+    expect(text(markup)).toContain("No measured models in this family");
+    expect(markup).not.toContain("Search models in this family");
+    expect(markup).toContain("<details class=\"panel unmeasured-panel\"");
   });
 
   it("keeps family routes static, closed, and lowercase", () => {
@@ -374,6 +418,26 @@ describe("artifact and methodology pages", () => {
     );
   });
 
+  it("renders a human-readable artifact H1 and keeps the full repository id secondary", async () => {
+    const repo = getRepo("claymorecrystal/gemma-4-12b-it-uncensored-GGUF")!;
+    const markup = renderToStaticMarkup(await RepoPage(repoProps(repo.id)));
+    expect(markup).toContain(
+      "<h1>gemma-4-12B-it · GGUF · Q2_K · by claymorecrystal</h1>",
+    );
+    expect(markup).toContain('<span class="page-intro__canonical">claymorecrystal/gemma-4-12b-it-uncensored-GGUF</span>');
+    const metadata = await repoMetadata(repoProps(repo.id));
+    expect(metadata.title).toBe("gemma-4-12B-it · GGUF · Q2_K · by claymorecrystal - Heretic artifact");
+  });
+
+  it("never invents a denominator for a real artifact with a null original total", async () => {
+    const repo = getRepo("claymorecrystal/gemma-4-12b-it-uncensored-GGUF")!;
+    expect(repo.metrics.originalRefusals).toBe(99);
+    expect(repo.metrics.originalRefusalTotal).toBeNull();
+    const markup = renderToStaticMarkup(await RepoPage(repoProps(repo.id)));
+    expect(markup).toContain("<dt>Original refusals</dt><dd>99</dd>");
+    expect(markup).not.toContain("99/100");
+  });
+
   it("preserves artifact metadata, static params, and lowercase canonical paths", async () => {
     const repo = getMeasuredRepos()[0];
     const metadata = await repoMetadata(repoProps(repo.id));
@@ -396,5 +460,12 @@ describe("artifact and methodology pages", () => {
     expect(markup).toContain('id="plain-language"');
     expect(markup).toContain('id="data-sources"');
     expect(text(markup)).toContain("The directory never re-runs an evaluation");
+    expect(text(markup)).toContain(
+      "shows a best verified version when the published provenance supports one",
+    );
+    expect(text(markup)).not.toContain("best verified version of every model");
+    expect(ruleBody(".methodology-guide")).toMatch(/max-width:\s*70ch;/);
+    expect(ruleBody(".formula-panel")).toMatch(/max-width:\s*100%;/);
+    expect(ruleBodies(".methodology-callout").some((body) => /max-width:\s*100%;/.test(body))).toBe(true);
   });
 });

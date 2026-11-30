@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MetricTrace } from "@/components/MetricTrace";
 import { klTracePercent, refusalTracePercent, scoreTracePercent } from "@/lib/metric-trace";
 
 describe("klTracePercent", () => {
@@ -19,6 +22,20 @@ describe("klTracePercent", () => {
   it("keeps small positive values visible on the logarithmic track", () => {
     expect(klTracePercent(1)).toBeCloseTo(28.9, 1);
     expect(klTracePercent(Number.MIN_VALUE)).toBeGreaterThan(0);
+  });
+
+  it("states the KL 10 cap and marks values above it without changing the printed value", () => {
+    const markup = renderToStaticMarkup(createElement(MetricTrace, { metric: "kl", value: 12.5 }));
+    expect(markup).toContain("bar caps at KL 10");
+    expect(markup).toContain("12.50");
+    expect(markup).toContain("over cap");
+    expect(markup).toContain('style="width:100%"');
+  });
+
+  it("does not mark a value exactly at the cap as over it", () => {
+    const markup = renderToStaticMarkup(createElement(MetricTrace, { metric: "kl", value: 10 }));
+    expect(markup).toContain("10.00");
+    expect(markup).not.toContain("over cap");
   });
 });
 

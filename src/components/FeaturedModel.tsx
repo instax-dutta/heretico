@@ -35,7 +35,7 @@ export function FeaturedModel({ row }: { row: LeaderboardRow }) {
         {recipe.bestPick ? <Badge tone="accent">Best</Badge> : null}
         <VerificationBadge verification={recipe.verification} />
         {recipe.pareto ? (
-          <Badge tone="good" title="No other version of this model is better on both KL and refusals">
+          <Badge tone="accent" title="No other version of this model is better on both KL and refusals">
             Pareto
           </Badge>
         ) : null}

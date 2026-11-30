@@ -13,7 +13,7 @@ import { Badge, HubLink, ScorePill, VerificationBadge } from "./ui";
 function EvidenceLabels({ recipe }: { recipe: Recipe }) {
   return (
     <div className="recipe-evidence">
-      {recipe.bestPick ? <Badge tone="good">Best</Badge> : null}
+      {recipe.bestPick ? <Badge tone="accent">Best</Badge> : null}
       <VerificationBadge verification={recipe.verification} />
       {recipe.implausible ? (
         <Badge

@@ -27,6 +27,14 @@ describe("recipe evidence presentation", () => {
     expect(markup).not.toContain("100.0");
   });
 
+  it.each([60, 90, 99.99])("uses signal orange for a score of %s", (score) => {
+    const markup = renderToStaticMarkup(createElement(ScorePill, { score }));
+    expect(markup).toContain("badge--accent");
+    expect(markup).not.toContain("badge--good");
+    expect(markup).not.toContain("badge--warn");
+    expect(markup).not.toContain("badge--neutral");
+  });
+
   it("preserves the same score precision in desktop and mobile rows", () => {
     const markup = renderToStaticMarkup(createElement(RecipeTable, { rows: [rowWithScore()] }));
     expect(markup.match(/99\.99/g)).toHaveLength(2);

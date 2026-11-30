@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PageIntro } from "@/components/PageIntro";
+import { FamilyExplorer } from "@/components/ModelExplorer";
 import { getRecipe, getSnapshot } from "@/lib/dataset";
-import { familyHref, formatCompact, formatScore } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "Families",
@@ -26,40 +26,17 @@ export default function FamiliesPage() {
 
       {singles > 0 ? (
         <p className="family-note">
-          The {singles} groups at the bottom hold a single model each: the name could not be
-          placed in a known family, so it became a group of its own.
+          The {singles} groups hold a single model each: the name could not be placed in a known
+          family, so it became a group of its own.
         </p>
       ) : null}
 
-      <ol className="family-directory" aria-label="Model families">
-        {families.map((family) => {
-          const topReported = family.bestRecipeId ? getRecipe(family.bestRecipeId) : null;
-          return (
-            <li key={family.slug}>
-              <a className="family-row" href={familyHref(family.slug)}>
-                <div className="family-row__identity">
-                  <strong>{family.label}</strong>
-                  <span>{family.originCount} models</span>
-                </div>
-                <dl className="family-row__facts">
-                  <div>
-                    <dt>Measured</dt>
-                    <dd>{family.rankedRecipeCount} ranked conversions</dd>
-                  </div>
-                  <div>
-                    <dt>Top reported score</dt>
-                    <dd className="family-row__score">{formatScore(topReported?.score ?? null, 2)}</dd>
-                  </div>
-                  <div className="family-row__downloads">
-                    <dt>Downloads</dt>
-                    <dd>{formatCompact(family.downloadsAllTime)}</dd>
-                  </div>
-                </dl>
-              </a>
-            </li>
-          );
-        })}
-      </ol>
+      <FamilyExplorer
+        families={families.map((family) => ({
+          ...family,
+          topReportedScore: family.bestRecipeId ? getRecipe(family.bestRecipeId)?.score ?? null : null,
+        }))}
+      />
     </div>
   );
 }
