@@ -1,0 +1,65 @@
+import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { VerificationBadge } from "@/components/ui";
+
+const css = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
+
+function token(name: string): string | undefined {
+  const root = css.match(/:root\s*\{([^}]*)\}/)?.[1] ?? "";
+  return root.match(new RegExp(`--${name}:\\s*(#[0-9a-f]{6}|\\d+px)`, "i"))?.[1];
+}
+
+function ruleBody(selector: string): string {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return css.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`))?.[1] ?? "";
+}
+
+function luminance(hex: string): number {
+  const channels = hex
+    .slice(1)
+    .match(/../g)!
+    .map((value) => parseInt(value, 16) / 255)
+    .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
+  return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+}
+
+function contrast(foreground: string, background: string): number {
+  const a = luminance(foreground);
+  const b = luminance(background);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+describe("shell accessibility contracts", () => {
+  it("offsets skip-link targets below both responsive header heights", () => {
+    expect(token("header-height")).toBe("76px");
+    expect(css).toMatch(/@media\s*\(max-width:\s*720px\)\s*\{\s*:root\s*\{\s*--header-height:\s*116px;/);
+    expect(ruleBody("html")).toMatch(/scroll-padding-top:\s*var\(--header-height\)/);
+  });
+
+  it("keeps control borders at 3:1 against both control surfaces", () => {
+    const controlBorder = token("control-border");
+    expect(controlBorder).toBeDefined();
+    expect(contrast(controlBorder!, token("surface")!)).toBeGreaterThanOrEqual(3);
+    expect(contrast(controlBorder!, token("surface-raised")!)).toBeGreaterThanOrEqual(3);
+    expect(ruleBody(".search-field")).toMatch(/border:\s*1px solid var\(--control-border\)/);
+    expect(ruleBody(".field")).toMatch(/border:\s*1px solid var\(--control-border\)/);
+  });
+
+  it("keeps 2px keyboard focus outlines visible inside the search control", () => {
+    expect(css).not.toMatch(/\.field:focus\s*\{[^}]*outline:\s*none/);
+    expect(ruleBody(".field:focus-visible")).toMatch(/outline:\s*2px solid var\(--accent\)/);
+    const submitFocus = ruleBody(".search-field__submit:focus-visible");
+    expect(submitFocus).toMatch(/outline:\s*2px solid/);
+    expect(submitFocus).toMatch(/outline-offset:\s*-\d+px/);
+  });
+
+  it("describes verified provenance without implying independent verification", () => {
+    const markup = renderToStaticMarkup(createElement(VerificationBadge, { verification: "verified" }));
+    expect(markup).toContain("weights present");
+    expect(markup).not.toContain(">verified<");
+    expect(markup).toContain("not an independent evaluation");
+    expect(markup).toContain("sr-only");
+  });
+});

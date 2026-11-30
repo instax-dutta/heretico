@@ -53,6 +53,10 @@ Shared UI: application shell, tables, badges and the two interactive explorers
 - Interactive rows and controls need a visible hover *and* a visible focus state.
   Checkbox and radio inputs take `accent-[var(--verified)]` so they do not render
   as OS defaults against the dark surface.
+- `VerificationBadge` uses newcomer-facing provenance wording (`weights present`)
+  plus screen-reader explanation. Never shorten it back to visible `verified` or
+  imply an independent evaluation; the underlying `Verification` domain value
+  and ranking semantics stay unchanged.
 - Filter rows wrap by content, not by a fixed grid: checkboxes use
   `whitespace-nowrap` so a label never breaks across two lines at 390px.
 

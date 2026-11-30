@@ -73,7 +73,11 @@ export function VerificationBadge({ verification }: { verification: Verification
         title="The publishing repository ships model weights and reports a physically plausible KL divergence. This is a provenance check, not an independent evaluation."
       >
         <ShieldCheck size={11} weight="bold" aria-hidden="true" />
-        verified
+        weights present
+        <span className="sr-only">
+          The publishing repository ships model weights and reports a physically plausible KL
+          divergence; this is a provenance check, not an independent evaluation.
+        </span>
       </Badge>
     );
   }

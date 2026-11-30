@@ -39,11 +39,19 @@ plus one JSON index for browser-side filtering.
   links 404. Model pages also emit JSON-LD for assistants.
 - **Dark only.** `color-scheme: dark` in `globals.css` and no `dark:` variant
   anywhere. `--ink-muted` is the body-copy contrast floor; `--line` is for
-  borders. Orange is action/score, mint is verified provenance, and amber is
-  uncertainty. Never use color alone to carry one of those states.
+  decorative dividers, while `--control-border` is the interactive-boundary
+  floor and must stay at least 3:1 against both control surfaces. Orange is
+  action/score, mint is verified provenance, and amber is uncertainty. Never
+  use color alone to carry one of those states.
+- `--header-height` is 76px on desktop and 116px on mobile. The root
+  `scroll-padding-top` uses it so skip-link and fragment targets clear the
+  sticky header.
 - Browser surfaces are themed, never left at OS defaults: selection, caret,
   focus rings, placeholder, scrollbars, checkbox/radio accents, and the native
   `<select>` popup. Adding a native control means adding its theming.
+- Keyboard focus keeps a visible 2px `:focus-visible` outline. Never remove it
+  without an equally visible replacement; controls inside clipped groups use an
+  inset outline.
 - Regenerate icons and the social card with `npm run og` after editing
   `public/icon.svg`.
 - Every generated path is **lowercase** (`pathSegments`). Every URL this site

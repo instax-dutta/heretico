@@ -12,6 +12,8 @@
   --ink-inverse: #07111f;
   --line: #22364b;
   --line-strong: #36516d;
+  --control-border: #5f7a94;
+  --header-height: 76px;
   --accent: #ff7849;
   --accent-strong: #ff9a75;
   --verified: #74e2bd;
@@ -34,6 +36,7 @@
   --color-ink-muted: var(--ink-muted);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
+  --color-control-border: var(--control-border);
   --color-accent: var(--accent);
   --color-verified: var(--verified);
   --color-warning: var(--warning);
@@ -51,6 +54,7 @@
     min-width: 320px;
     background: var(--background);
     scroll-behavior: smooth;
+    scroll-padding-top: var(--header-height);
   }
 
   body {
@@ -292,7 +296,7 @@
     height: 40px;
     align-items: center;
     justify-content: center;
-    border: 1px solid var(--line);
+    border: 1px solid var(--control-border);
     border-radius: 8px;
     background: var(--surface);
     color: var(--ink);
@@ -328,7 +332,7 @@
     display: flex;
     overflow: hidden;
     align-items: stretch;
-    border: 1px solid var(--line);
+    border: 1px solid var(--control-border);
     border-radius: 8px;
     background: var(--surface);
     transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
@@ -361,7 +365,8 @@
   }
 
   .search-field__input:focus-visible {
-    outline-offset: -3px;
+    outline: 2px solid var(--accent);
+    outline-offset: -4px;
   }
 
   .search-field__submit {
@@ -378,6 +383,11 @@
     color: var(--ink-inverse);
     font-size: 12px;
     font-weight: 750;
+  }
+
+  .search-field__submit:focus-visible {
+    outline: 2px solid var(--ink-inverse);
+    outline-offset: -4px;
   }
 
   .page-header {
@@ -466,7 +476,7 @@
   }
 
   .button-secondary {
-    border: 1px solid var(--line-strong);
+    border: 1px solid var(--control-border);
     background: var(--surface-raised);
     color: var(--ink);
   }
@@ -479,7 +489,7 @@
   .field {
     width: 100%;
     min-height: 42px;
-    border: 1px solid var(--line-strong);
+    border: 1px solid var(--control-border);
     border-radius: 8px;
     background: var(--surface-raised);
     padding: 9px 11px;
@@ -488,10 +498,11 @@
     transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
   }
 
-  .field:focus {
+  .field:focus-visible {
     border-color: var(--accent);
     box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 16%, transparent);
-    outline: none;
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 
   .field-label {
@@ -786,6 +797,10 @@
   }
 
   @media (max-width: 720px) {
+    :root {
+      --header-height: 116px;
+    }
+
     .site-shell {
       width: min(calc(100% - 1.5rem), var(--shell-width));
     }

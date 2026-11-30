@@ -13,6 +13,8 @@ snapshot assembly, plus real-world model-card fixtures.
   `automation.test.ts` - the last two pin the refresh workflow's stale-data and
   recurring-CI-failure regressions
 - `navigation.test.ts` — active shell-navigation matching and path boundaries
+- `accessibility.test.ts` — shell scroll offset, control contrast, focus outlines,
+  and provenance-badge wording
 
 ## Local Contracts
 
