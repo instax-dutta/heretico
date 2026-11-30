@@ -97,9 +97,9 @@ plus one JSON index for browser-side filtering.
 - Server pages must not read `searchParams`; filtering is a client concern.
 - **Internal links are plain `<a>` anchors, never `next/link`.** Soft
   navigation is what makes the App Router emit four RSC payload files per
-  route (23,156 files, about 420 MiB in the final build).
+  route (23,156 files, about 430 MB in the final build).
   `scripts/prune-rsc-payloads.ts` deletes them so the export fits GitHub Pages;
-  what ships is 5,830 files, 275.9 MiB of file content and about 314 MiB allocated. A `<Link>` would fetch
+  what ships is 5,830 files, 281.9 MiB of file content and about 317 MiB allocated. A `<Link>` would fetch
   files that are no longer published. `verify/app-smoke.mjs` fails if any
   payload survives.
 - `robots.ts` is a bandwidth decision, not a licensing one. Search and AI
@@ -126,8 +126,10 @@ plus one JSON index for browser-side filtering.
 - Use the semantic shell and primitive classes from `globals.css` before adding
   page-specific CSS. Bricolage Grotesque is display type, Geist is body type,
   and Geist Mono is reserved for data and compact scientific labels.
-- `layout.tsx` owns the skip link, `SiteHeader`, `main#main-content`, `SiteFooter`
-  and the meta CSP. Keep `default-src 'self'`; never add `unsafe-eval`.
+- `layout.tsx` owns the skip link, `SiteHeader`, the site-wide gratitude and
+  farewell notice, `main#main-content`, `SiteFooter` and the meta CSP. The
+  notice names p-e-w, thanks him in human language, and links to his farewell at
+  `p-e-w/heretic#601`. Keep `default-src 'self'`; never add `unsafe-eval`.
 
 ## Verification
 

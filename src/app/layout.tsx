@@ -105,6 +105,22 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to content
         </a>
         <SiteHeader />
+        <aside className="site-notice" aria-label="Heretic project notice">
+          <div className="site-shell site-notice__inner">
+            <strong>With gratitude to p-e-w.</strong>
+            <span>
+              Heretic has been archived, and its future is in the community&apos;s hands.{" "}
+              <a
+                href="https://github.com/p-e-w/heretic/issues/601"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Read his farewell
+              </a>
+              . Thank you, Philipp, for giving us the freedom to shape the models we use.
+            </span>
+          </div>
+        </aside>
         <main className="site-shell" id="main-content" tabIndex={-1}>
           {children}
         </main>

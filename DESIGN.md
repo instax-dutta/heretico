@@ -238,6 +238,7 @@ Motion is limited to the home entrance and state feedback. Hero copy rises 10px 
 ### Explorer and reading states
 
 - **Newcomer Entry:** the home hero defines Heretic and abliteration in one plain-language sentence and offers a prominent `New here?` link to the methodology's plain-language section.
+- **Project Notice:** a slim sunken strip below the header thanks p-e-w by name, acknowledges the archive, and links to his farewell. It reads as a human note, not a corporate announcement, and is a labelled `aside` landmark outside the main content.
 
 - **Filter Bar:** visible primary controls plus a native `details`/`summary` advanced disclosure. Labels remain attached to every control. Mobile primary controls use two columns with search full width; the fieldset is disabled until the full index is ready or after a failed request.
 - **Result Summary:** live count, total context, per-page control and reset. Loading is announced politely and the region exposes `aria-busy`. A failed full-index request stops loading, keeps the prerendered selection and displays an explicit partial-index warning with filters paused.

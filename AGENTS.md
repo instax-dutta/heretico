@@ -101,9 +101,9 @@ ablation recipes, and ranks them by KL divergence and refusal rate.
 - Keep the site static-exportable: no route handlers, no server actions, no
   `searchParams` in server pages.
 - Internal links are plain `<a>` anchors, never `next/link`. The App Router
-  emits four RSC payloads per route (23,156 files, about 420 MiB in the final
+  emits four RSC payloads per route (23,156 files, about 430 MB in the final
   build); `scripts/prune-rsc-payloads.ts` deletes them so the export fits
-  GitHub Pages, leaving 5,830 files, 275.9 MiB of file content and about 314 MiB
+  GitHub Pages, leaving 5,830 files, 281.9 MiB of file content and about 317 MiB
   allocated (`du` reports the allocation); a `<Link>` would fetch files that are
   no longer published.
 - Actions are pinned to 40-character commit SHAs, never tags: the workflow

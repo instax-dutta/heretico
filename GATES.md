@@ -37,7 +37,7 @@ Scope: A working, tested static directory of Heretic models — crawl → parse 
 - [x] G7: A production static export serves every functional route with real snapshot content
   CHECK: node scripts/verify/app-smoke.mjs
   EXPECT: APP SMOKE PASSED
-  EVIDENCE: `APP SMOKE PASSED` — the export is 275.9 MiB (289.3 MB) across 5,830 files and about 314 MiB allocated, below GitHub Pages' documented 1 GB site cap; zero RSC payload files remain after `scripts/prune-rsc-payloads.ts`, and `llms.txt` and `robots.txt` survive the prune
+  EVIDENCE: `APP SMOKE PASSED` — the export is 281.9 MiB (295.6 MB) across 5,830 files and about 317 MiB allocated, below GitHub Pages' documented 1 GB site cap; zero RSC payload files remain after `scripts/prune-rsc-payloads.ts`, and `llms.txt` and `robots.txt` survive the prune
   EVIDENCE: `APP SMOKE PASSED` — 10 routes checked against the export; the build generated 5,794 static pages, including 1,178 model pages and 4,306 measured artifact pages. The model index renders 50 rows per page and each model artifact table caps at 50 rows
 
 - [x] G8: SEO surfaces (metadata, sitemap, robots) are generated from the snapshot and every sitemap URL resolves

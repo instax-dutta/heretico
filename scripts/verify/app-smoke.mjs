@@ -83,6 +83,15 @@ try {
     }
   }
 
+  for (const url of ["/", "/methodology/"]) {
+    const { body } = await get(url);
+    assert(body.includes("With gratitude to p-e-w"), `${url} is missing the farewell notice`);
+    assert(
+      body.includes("https://github.com/p-e-w/heretic/issues/601"),
+      `${url} is missing the farewell notice link`,
+    );
+  }
+
   const dataResponse = await fetch(`${base}/data/index.json`);
   assert(dataResponse.ok, "browser index is not served");
   const browserIndex = await dataResponse.json();

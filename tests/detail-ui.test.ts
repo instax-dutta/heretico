@@ -212,6 +212,7 @@ describe("detail page primitives", () => {
 describe("home newcomer entry", () => {
   it("defines Heretic and abliteration before asking a newcomer to search", () => {
     const markup = renderToStaticMarkup(HomePage());
+    expect(markup).toContain("Find the cleanest Heretic version of any open-weight model.");
     const definition = "Heretic is a tool that removes a model’s refusal behavior; abliteration is the name for that weight-changing process.";
     expect(markup).toContain(definition);
     expect(markup.indexOf(definition)).toBeLessThan(markup.indexOf('id="home-model-search"'));

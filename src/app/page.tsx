@@ -40,7 +40,7 @@ export default function HomePage() {
       <section className={featured ? "hero" : "hero hero--single"} aria-labelledby="home-title">
         <div className="hero__copy">
           <h1 className="hero__title" id="home-title">
-            Find the cleanest Heretic version of your model.
+            Find the cleanest Heretic version of any open-weight model.
           </h1>
           <p className="hero__lede">
             Search the original model name. We group every conversion we discover, show the

@@ -214,6 +214,36 @@
     padding-block: 12px;
   }
 
+  .site-notice {
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-sunken);
+  }
+
+  .site-notice__inner {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding-block: 10px;
+    color: var(--ink-muted);
+    font-size: 12px;
+  }
+
+  .site-notice strong {
+    color: var(--ink);
+    font-weight: 650;
+  }
+
+  .site-notice a {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
   .brand {
     display: inline-flex;
     min-height: 44px;

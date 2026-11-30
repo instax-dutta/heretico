@@ -335,13 +335,13 @@ extra configuration.
 
 Three quotas matter, and every one of them fails in a different way:
 
-- **1 GB published site.** The measured export is 275.9 MiB (289.3 MB) across 5,830 files,
-  with about 314 MiB allocated on disk. `verify/app-smoke.mjs` prints the size on every run,
+- **1 GB published site.** The measured export is 281.9 MiB (295.6 MB) across 5,830 files,
+  with about 317 MiB allocated on disk. `verify/app-smoke.mjs` prints the size on every run,
   warns past 700 MB and fails past 900 MB, so the wall arrives as a warning rather than a
   deploy that stops working.
 - **10-minute Pages deployment window.** That is the ceiling that bites first. The deploy
   step therefore tries twice at 15 minutes each, and `app-smoke` fails past 900 MB for the
-  same reason. The largest route groups are `out/repo` (166.4 MiB allocated) and
+  same reason. The largest route groups are `out/repo` (168.7 MiB allocated) and
   `out/models` (126.6 MiB allocated); those are the first places to inspect as the index grows.
 - **100 GB/month bandwidth** (soft). That is roughly 350 full passes over the measured export.
   The site publishes an `llms.txt` and a 5,788-URL sitemap that invite crawlers, and the browser
@@ -361,12 +361,12 @@ Two quotas do **not** apply and should not be chased:
 
 The App Router writes four `.txt` RSC payloads beside each prerendered route: `index.txt`, a
 byte-identical `__next._full.txt`, `__next._tree.txt` and a route-named segment. The measured
-pre-prune build was 23,156 files and about 420 MiB, fetched only by the client router for soft
+pre-prune build was 23,156 files and about 430 MB, fetched only by the client router for soft
 navigation and prefetch.
 
 This site navigates with **plain anchors**, not `next/link`, so nothing asks for them.
 `scripts/prune-rsc-payloads.ts` deletes them after `next build`. The measured shipped export is
-275.9 MiB (289.3 MB) across 5,830 files, with about 314 MiB allocated on disk. The rendered
+281.9 MiB (295.6 MB) across 5,830 files, with about 317 MiB allocated on disk. The rendered
 pages are byte-identical: every route's visible text was diffed against the pre-prune build and
 matched exactly.
 
