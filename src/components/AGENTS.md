@@ -34,8 +34,9 @@ Shared UI: application shell, tables, badges and the two interactive explorers
   visible
 - `MethodologyNav.tsx` — fragment navigation for the methodology guide
 - `QuickPaths.tsx` — the home page's three divided discovery links
-- `LeaderboardExplorer.tsx` — client filters, URL state, pagination
-- `ModelExplorer.tsx` — client model search and pagination
+- `LeaderboardExplorer.tsx`: client filters, URL state, pagination and explicit full-index load state
+- `ModelExplorer.tsx`: client model search/pagination plus `FamilyExplorer` and
+  `FamilyModels` exports for paged family browsing
 - `Glossary.tsx` — plain-language definitions for every term the tables use
 
 ## Local Contracts
@@ -44,7 +45,9 @@ Shared UI: application shell, tables, badges and the two interactive explorers
   `lib/dataset.ts` (Node fs).
 - They receive prerendered data as props so the first paint has real content,
   then fetch `/data/index.json` (written by `scripts/sync-public.ts`) and replace
-  it with the full result set. A failed fetch keeps the prerendered page.
+  it with the full result set. Full-index state is explicitly loading, ready or
+  failed. Deep-link filters stay paused until ready; failure stops loading,
+  keeps the prerendered selection and shows a partial-index warning.
 - URL state is written with `history.replaceState`; do not use `useSearchParams`
   (it forces a Suspense boundary that static export does not need). The leaderboard
   writes every query change; the model explorer keeps its existing read-only URL
@@ -55,7 +58,9 @@ Shared UI: application shell, tables, badges and the two interactive explorers
 - Every full-dataset table is paged. The model index has ~1k origins and a row is
   ~8 elements; rendering them all costs thousands of DOM nodes on a phone. Its
   mobile rows retain name, family, params, score/availability, KL, refusals,
-  versions and downloads without page-level horizontal scrolling.
+  versions and downloads without page-level horizontal scrolling. The family
+  directory and long family-detail model lists use 24-row pages; unmeasured
+  family-detail models live in a separate collapsed disclosure.
 - Components never compute scores themselves; use `lib/scoring` and `lib/query`.
 - **Link with `<a href>`, not `next/link`.** The export prunes the App
   Router's RSC payloads; a `<Link>` would prefetch files that no longer
@@ -84,16 +89,20 @@ Shared UI: application shell, tables, badges and the two interactive explorers
   plus screen-reader explanation. Never shorten it back to visible `verified` or
   imply an independent evaluation; the underlying `Verification` domain value
   and ranking semantics stay unchanged.
-- `ScorePill` preserves two-decimal evidence precision. Formatting must not turn
-  a real `99.99` score into `100.0`; scoring and ranking semantics stay unchanged.
+- `ScorePill` preserves two-decimal evidence precision and always uses signal orange.
+  Formatting must not turn a real `99.99` score into `100.0`; scoring and ranking
+  semantics stay unchanged. Mint is reserved for `weights present` provenance and
+  amber for uncertainty.
 - Glossary metadata uses the semantic muted token. Clipped disclosure panels need
   an inset `:focus-visible` outline on their summary control.
-- Filter rows wrap by content, not by a fixed grid: checkboxes use
-  `whitespace-nowrap` so a label never breaks across two lines at 390px.
+- Explorer primary filters use a compact two-column grid at 720px and below,
+  with search full width. Checkboxes use `whitespace-nowrap` so a label never
+  breaks across two lines at 390px; all filter targets stay at least 44px.
 - Redesigned explorers use semantic token classes, not legacy zinc utilities.
-  Explorer and mobile metadata stays at least 12px; dense desktop table metadata
-  may remain compact. Recipe score traces preserve two decimals and
-  finite/unavailable behavior.
+  Explorer, home/passport/result-row and footer evidence stays at least 12px on
+  mobile; dense desktop table metadata may remain compact. Brand, menu toggle
+  and footer navigation targets stay at least 44px. Recipe score traces preserve
+  two decimals and finite/unavailable behavior.
 - Artifact ledgers show mobile rows below 900px and a desktop table at 900px and
   above. Evidence snippets remain verbatim text, never HTML, and every external
   source action goes through `HubLink`.

@@ -35,12 +35,15 @@ plus one JSON index for browser-side filtering.
 - A "family" of one model is not a family. The home page's browse grid shows
   only families with two or more models and says how many single-model groups
   exist; `/families/` lists them all and explains what they are.
-- The home passport uses the current top verified leaderboard row and is omitted
-  when none exists. Summary and family evidence come from the snapshot; downloads
-  are not a hero metric.
+- The home hero defines Heretic/abliteration in plain language and links newcomers to
+  `/methodology/#plain-language`. The home passport uses the current top verified leaderboard
+  row and is omitted when none exists. Summary and family evidence come from the snapshot;
+  downloads are not a hero metric.
 - `/repo/` generates a page only for artifacts that published metrics
   (`getMeasuredRepos`). `sitemap.ts` and the model artifact table must agree, or
-  links 404. Model pages also emit JSON-LD for assistants.
+  links 404. Model pages also emit JSON-LD for assistants. Artifact H1s use
+  `lib/artifact-title.ts` from resolved origin/model, format, quant and author;
+  the full repo id stays secondary metadata.
 - Family, model, artifact and methodology pages share `PageIntro`. Detail pages
   keep canonical identity and lineage visible; model evidence uses
   `EvidencePanel`, artifacts use `ArtifactList`, and methodology sections retain
@@ -54,6 +57,13 @@ plus one JSON index for browser-side filtering.
   `Top reported score`, because that field can point to an unverified raw top
   score. Model lineage counts `best.repoIds` as artifacts in that conversion;
   the full model repository total stays in badges and the artifact section.
+- `/families/` uses `FamilyExplorer` with search and 24-row pagination rather than
+  rendering every group. Family detail pages page measured models and keep
+  unmeasured models in a separate native disclosure.
+- Leaderboard/model explorers have explicit loading, ready and failed full-index
+  states. Deep-link filters stay paused until ready; failure stops `aria-busy`,
+  keeps default prerendered rows and shows a partial-index warning.
+- Methodology prose is constrained to 70ch; formula and callout panels stay within that measure.
 - **Dark only.** `color-scheme: dark` in `globals.css` and no `dark:` variant
   anywhere. `--ink-muted` is the body-copy contrast floor; `--line` is for
   decorative dividers, while `--control-border` is the interactive-boundary
@@ -65,15 +75,18 @@ plus one JSON index for browser-side filtering.
   sticky header.
 - The leaderboard explorer keeps mobile result rows through 1023px so its
   sticky table header never sits inside a horizontal-scroll container. The
-  shared home/family recipe-table breakpoint remains unchanged.
+  shared home/family recipe-table breakpoint remains unchanged. At 720px and
+  below, explorer primary filters use two columns with search full width;
+  advanced filters stay collapsed and targets stay at least 44px.
 - Browser surfaces are themed, never left at OS defaults: selection, caret,
   focus rings, placeholder, scrollbars, checkbox/radio accents, and the native
   `<select>` popup. Adding a native control means adding its theming.
 - Keyboard focus keeps a visible 2px `:focus-visible` outline. Never remove it
   without an equally visible replacement; controls inside clipped groups use an
   inset outline.
-- Regenerate icons and the social card with `npm run og` after editing
-  `public/icon.svg`.
+- Regenerate identity rasters from `public/icon.svg` with the ImageMagick commands in
+  `README.md`; regenerate the social card with `npm run og`. The SVG, 512px PNG and
+  Apple icon use stable metadata paths; the file-based ICO resolves to `/favicon.ico`.
 - Every generated path is **lowercase** (`pathSegments`). Every URL this site
   has published is lowercase and indexed, and GitHub Pages is case-sensitive,
   so a mixed-case directory would be a duplicate page. Lookups in
@@ -82,9 +95,9 @@ plus one JSON index for browser-side filtering.
 - Server pages must not read `searchParams`; filtering is a client concern.
 - **Internal links are plain `<a>` anchors, never `next/link`.** Soft
   navigation is what makes the App Router emit four RSC payload files per
-  route (23,156 files, about 415 MiB in the final build).
+  route (23,156 files, about 420 MiB in the final build).
   `scripts/prune-rsc-payloads.ts` deletes them so the export fits GitHub Pages;
-  what ships is 5,830 files and 272 MiB of file content. A `<Link>` would fetch
+  what ships is 5,830 files, 275.5 MiB of file content and about 314 MiB allocated. A `<Link>` would fetch
   files that are no longer published. `verify/app-smoke.mjs` fails if any
   payload survives.
 - `robots.ts` is a bandwidth decision, not a licensing one. Search and AI

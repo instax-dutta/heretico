@@ -164,7 +164,7 @@ The display face gives the directory an editorial voice. Geist keeps dense evide
 - **Display:** 700, `clamp(2.5rem, 3.6vw, 3.5rem)`, line height 1.02. Home promise only.
 - **Headline:** 700, `clamp(2.15rem, 5vw, 3.8rem)`, line height 1.02. Page introductions.
 - **Title:** 650, `clamp(1.35rem, 2.5vw, 1.65rem)`, line height 1.2. Section and panel headings.
-- **Body:** 400, 15px, line height 1.55. Primary reading voice; long-form methodology reaches 75ch.
+- **Body:** 400, 15px, line height 1.55. Primary reading voice; long-form methodology is constrained to 70ch.
 - **Data:** 400-700, usually 10-12px on dense desktop surfaces and at least 12px on mobile evidence. Tabular numerals for tables and metrics.
 
 **The Measured Voice Rule.** Monospace appears where alignment, precision or canonical identity matters, not as a generic "technical" decoration. Display headings use balanced wrapping and tracking no tighter than -0.04em.
@@ -178,7 +178,8 @@ The display face gives the directory an editorial voice. Geist keeps dense evide
 - The footer uses a sunken surface, a two-column link region and a compact provenance/refresh line. It stacks at 720px.
 - The home hero is a two-column promise plus real model passport. It becomes one column at 900px.
 - Shared recipe tables appear from 721px; explorer tables wait until 1024px. Model and artifact tables appear from 900px. Their mobile list equivalents preserve the same evidence.
-- Family grids move from one column at 520px and below to two, three at 768px, and four at 1080px.
+- Family grids move from one column at 520px and below to two, three at 768px, and four at 1080px. The full family directory is searchable and paged at 24 rows; family detail pages page measured models and keep unmeasured models in a separate collapsed disclosure.
+- Explorer primary filters pair into two columns at 720px and below, with search across the full row. Advanced filters remain a collapsed native disclosure and every filter target is at least 44px.
 - Summary strips move from four columns to two at 720px. Detail facts and metric pairs stack before any page-level horizontal scrolling is introduced.
 - Methodology navigation is a sticky 210px rail on desktop and a horizontal section strip at 900px and below.
 
@@ -198,7 +199,7 @@ Motion is limited to the home entrance and state feedback. Hero copy rises 10px 
 - Panels, tables and the model passport use a 12px radius.
 - Badges and metric tracks use pill geometry.
 - Borders are 1px hairlines; interactive controls use the stronger control-border token.
-- The favicon is a 64px viewBox with a 12px corner radius and three crisp, descending measurement bars.
+- The favicon is a 64px viewBox with a 12px corner radius and three crisp, descending measurement bars. `public/icon.svg` is the master for the 192px and 512px PNGs and the 16/32/48 ICO.
 - No nested cards, decorative gradient meshes or fake dashboard widgets.
 
 ## Components
@@ -215,12 +216,13 @@ Motion is limited to the home entrance and state feedback. Hero copy rises 10px 
 ### Status, identity and measurement
 
 - **Badge:** compact pill with neutral, good, warning or accent tone. Desktop metadata may be 10px; mobile evidence is at least 12px.
-- **Score Pill:** mono, tabular, at least 44px wide and two-decimal evidence precision.
+- **Score Pill:** mono, tabular, at least 44px wide and two-decimal evidence precision. Every score uses signal orange; score value never selects mint, amber or neutral.
 - **Verification Badge:** newcomer-facing `weights present` wording with a screen-reader explanation that this is provenance, not independent evaluation.
 - **Stat:** display-face value with a mono uppercase label and optional muted hint.
 - **Breadcrumbs:** wrapped, muted wayfinding with a current-page label and no invented hierarchy.
 - **HubLink:** normal external source link when live, plain text when dead, and an explicit gated badge when access is restricted.
-- **Metric Trace:** label, finite formatted value, direction sentence and a real proportional track. Unavailable values read `Unavailable` and use an empty dashed track.
+- **Metric Trace:** label, finite formatted value, direction sentence and a real proportional track. Unavailable values read `Unavailable` and use an empty dashed track. KL uses a logarithmic track capped at KL 10; values above 10 keep their printed precision and carry an explicit `over cap` label.
+- **Artifact Title:** a human-readable H1 derived from the resolved origin/model, format, quant and author. The full repository id remains secondary canonical metadata; missing fields fall back without inventing identity.
 
 ### Panels, tables and evidence
 
@@ -235,8 +237,10 @@ Motion is limited to the home entrance and state feedback. Hero copy rises 10px 
 
 ### Explorer and reading states
 
-- **Filter Bar:** visible primary controls plus a native `details`/`summary` advanced disclosure. Labels remain attached to every control.
-- **Result Summary:** live count, total context, per-page control and reset. Loading is announced politely and the region exposes `aria-busy`.
+- **Newcomer Entry:** the home hero defines Heretic and abliteration in one plain-language sentence and offers a prominent `New here?` link to the methodology's plain-language section.
+
+- **Filter Bar:** visible primary controls plus a native `details`/`summary` advanced disclosure. Labels remain attached to every control. Mobile primary controls use two columns with search full width; the fieldset is disabled until the full index is ready or after a failed request.
+- **Result Summary:** live count, total context, per-page control and reset. Loading is announced politely and the region exposes `aria-busy`. A failed full-index request stops loading, keeps the prerendered selection and displays an explicit partial-index warning with filters paused.
 - **Pagination:** labelled previous/next actions with disabled states and a live page status.
 - **Empty State:** names the problem and offers recovery. Explorer empty states retain reset; failed full-index fetches keep the prerendered result set.
 - **Glossary:** native disclosure with plain-language definitions for every domain term used by the tables.
@@ -246,14 +250,14 @@ Motion is limited to the home entrance and state feedback. Hero copy rises 10px 
 
 - Scores use two decimals where they are evidence; a real 99.99 is never rounded to 100.0.
 - KL traces use a logarithmic `log1p` domain capped at 10, while the printed value keeps its own precision.
-- Refusal traces use refusals divided by their published denominator and retain the original count beside the percentage.
+- Refusal traces use refusals divided by their published denominator and retain the original count beside the percentage. Artifact original-refusal counts never acquire a `/100` denominator when the published total is null.
 - Missing, negative, non-finite or physically invalid trace inputs are unavailable, never zero.
 - Score direction is described as conversion cleanliness, not model capability.
 - Every metric remains publisher-reported; the interface never implies that the directory re-ran an evaluation.
 
 ### Assets and sharing
 
-- `public/icon.svg` uses the midnight ground, two signal-orange measurement bars and one verified-mint bar. It carries the accessible label `Heretic Directory`.
+- `public/icon.svg` uses the midnight ground, two signal-orange measurement bars and one verified-mint bar. It carries the accessible label `Heretic Directory`. The 192px Apple icon, 512px PNG and 16/32/48 ICO are generated from this master.
 - `src/app/og/route.tsx` renders a 1200x630 social card with the same mark and wordmark, the Evidence Atlas palette, a measurement rule, the fixed headline and real snapshot totals.
 - Counts come from `snapshot.totals.origins`, `rankedRecipes` and `verifiedRepos` at build time. No count is hand-written into the card.
 - `npm run build` generates `public/og.png` and `out/og.png`; metadata advertises the stable `/og.png` path without a query string.

@@ -18,6 +18,9 @@ Pure domain logic and the build-time dataset loader.
 - `metric-trace.ts` — bounded, finite, null-safe bar percentages for KL, refusals
   and score; non-finite inputs are unavailable, and UI components consume these
   helpers instead of re-deriving measurement math
+- `directory.ts`: deterministic directory search and 24-row pagination
+- `explorer.ts`: full-index load state, HTTP reading and measured-origin state
+- `artifact-title.ts`: human-readable artifact titles with real-field fallbacks
 - `navigation.ts` — pathname matching for active shell-navigation sections
 - `site.ts` — the canonical origin, the only place the domain is written. Every
   consumer (canonical tags, sitemap, robots.txt, JSON-LD, the OG card, llms.txt)
@@ -51,6 +54,11 @@ Pure domain logic and the build-time dataset loader.
 - `navigation.isActiveRoute` normalizes trailing slashes, keeps `/` exact, and
   matches descendants only on a path-segment boundary so `/models-archive/`
   never activates `/models/`.
+- `explorer.queryForIndex` applies requested filters only in the ready state;
+  loading and failed states retain defaults. `originHasMeasurements` uses
+  `rankedCount`/`recipeCount`, never `bestScore === null`.
+- `artifactTitle` prefers resolved origin/model identity, then format/quant/author,
+  then readable repository fallbacks. It never fabricates missing fields.
 - `LinkStatus` on `RepoRecord`, `Origin` and `Recipe` reflects the last crawl's
   HEAD check of the HF link target. `RepoRecord.linkStatus` defaults to "ok"
   for crawled repos (they existed when crawled); `Origin.linkStatus` defaults

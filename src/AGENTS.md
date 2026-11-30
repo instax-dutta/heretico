@@ -3,12 +3,13 @@
 ## Purpose
 
 All application and domain code: prerendered routes, presentational components,
-and pure logic for parsing, classification, scoring and querying.
+pure logic for parsing, classification, scoring and querying, and client-side
+explorer/family browsing state.
 
 ## Ownership
 
 - `app/` owns the route tree and page composition.
-- `components/` owns shared UI, including the two client explorers.
+- `components/` owns shared UI, including the leaderboard/model explorers and paged family browsing.
 - `lib/` owns domain logic and the build-time dataset loader.
 
 ## Local Contracts

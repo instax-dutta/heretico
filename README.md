@@ -126,7 +126,7 @@ All routes are prerendered; `trailingSlash` is on, so every URL ends in `/`.
 | `/leaderboard/` | Every ranked recipe, filterable and sortable in the browser |
 | `/models/` | Canonical upstream models with their best conversion |
 | `/models/<owner>/<name>/` | Every Heretic version of one model, ranked, with the Pareto set |
-| `/families/`, `/families/<slug>/` | Model-family leaderboards |
+| `/families/`, `/families/<slug>/` | Searchable, paged model-family directory and per-family leaderboards |
 | `/repo/<owner>/<name>/` | One Hugging Face artifact that published metrics: evidence, provenance, source link |
 | `/methodology/` | How scoring, confidence and provenance work, and what the data cannot say |
 | `/sitemap.xml`, `/robots.txt` | Generated from the snapshot at build time |
@@ -220,21 +220,32 @@ a best pick, or if coverage drops below the depth floor.
 
 ## Brand
 
-The mark is the quantity the site ranks: three bars falling 100 → 0, refusals
-going to zero, with the green floor as the only colour in it. It is geometry, not
-a picture, so it stays crisp at 16 px.
+The Evidence Atlas mark is three refusal measurements falling toward a verified-mint floor:
+two signal-orange bars and one mint bar on a rounded midnight ground. It is geometry, not a
+picture, so it stays crisp at 16 px. `public/icon.svg` is the master; every identity raster is
+generated from that file.
 
 | Asset | Source |
 | :-- | :-- |
-| `public/icon.svg` | hand-authored, the master |
-| `src/app/favicon.ico` | 16/32/48 ICO generated from the master |
-| `public/apple-touch-icon.png`, `public/icon-512.png` | 192 and 512 PNG rasters |
+| `public/icon.svg` | hand-authored 64×64 SVG master |
+| `src/app/favicon.ico` | 16/32/48 multi-resolution ICO generated from the master |
+| `public/apple-touch-icon.png` | 192×192 PNG generated from the master |
+| `public/icon-512.png` | 512×512 PNG generated from the master and advertised in metadata |
 | `public/og.png` | 1200×630 social card, generated on every build |
 
+Regenerate the identity rasters with ImageMagick, then rebuild the social card:
+
 ```bash
+magick public/icon.svg -resize 192x192 -depth 8 -strip public/apple-touch-icon.png
+magick public/icon.svg -resize 512x512 -depth 8 -strip public/icon-512.png
+magick \( public/icon.svg -resize 48x48 -depth 8 \) \( public/icon.svg -resize 32x32 -depth 8 \) \( public/icon.svg -resize 16x16 -depth 8 \) -strip src/app/favicon.ico
 npm run og        # regenerate public/og.png from the current snapshot
 npm run build     # already runs `npm run og` as its last step
 ```
+
+The ICO uses Next's file-based favicon convention; the export contains `/favicon.ico`, and
+`verify/seo.mjs` resolves its cache-busted metadata URL to that real file. The SVG, 512px PNG
+and Apple touch icon use stable paths in `layout.tsx`.
 
 The card is rendered by `app/og/route.tsx` with `ImageResponse`, reading the
 snapshot, so it cannot advertise counts the site has moved past — the periodic
@@ -249,34 +260,49 @@ asserts both facts.
 
 ## Interface
 
-Dark only. The site reads metrics off a screen, so the palette is fixed rather
-than flipped: one ink ramp, one surface ramp, three accents that mean the same
-thing everywhere (verified = emerald, unverified = amber, best/Pareto = indigo).
+The shipped visual system is **Evidence Atlas**: midnight-navy surfaces, off-white ink,
+blue-gray secondary text, hairline rules and one elevated model passport. Bricolage Grotesque
+is the display voice, Geist is the body voice, and Geist Mono is reserved for measurements,
+canonical ids and tabular evidence. There are no gradients, glass effects or general-purpose
+card shadows.
 
-The light value of an element is never written, so there is no `dark:` variant
-to forget to update. `globals.css` holds the ramps as tokens and states the
-contrast floor: `400` is the muted floor for body copy at 7.8:1, because `500`
-is 4.1:1 on the surface and fails.
+Color has one meaning everywhere:
 
-Browser surfaces are themed rather than left at OS defaults: selection, caret,
-focus rings, placeholder, scrollbars, checkbox and radio accents, and the native
-`<select>` popup. `prefers-reduced-motion` is honoured.
+- **Signal orange** is action, active navigation, score emphasis and metric fills.
+- **Verified mint** is `weights present` provenance, never a score gradient.
+- **Warning amber** is uncertainty, unavailable provenance and partial-index failures.
+
+Every colored state also carries words. `globals.css` holds the tokens and the measured
+contrast floor: ink on background is 16.96:1, muted ink on background is 7.30:1 and on surface
+is 7.03:1, and inverse ink on orange is 7.25:1. The site is dark-only, so no element carries a
+light value or a `dark:` variant.
+
+Browser surfaces are themed rather than left at OS defaults: selection, caret, focus rings,
+placeholder, scrollbars, checkbox and radio accents, and the native `<select>` popup.
+`prefers-reduced-motion` is honoured. Full design contracts live in [DESIGN.md](DESIGN.md).
 
 ### Written for newcomers
 
-The reader does not yet know what an ablation is, what KL divergence means, or
-that they should search for the *original* model rather than the uncensored one.
-Three rules keep the pages usable for them:
+The reader does not yet know what an ablation is, what KL divergence means, or that they
+should search for the *original* model rather than the uncensored one. Four rules keep the
+pages usable for them:
 
-- **No term is used without being defined.** `components/Glossary.tsx` holds one
-  plain-language definition per term and every page that uses jargon links to
-  it. `MetricLegend` spells out the numeric columns in one line under a table,
-  because a header that fits a phone cannot explain itself.
-- **The task is stated, not implied.** The home page says in one line what
-  abliteration is, and says outright to search for the original model name.
-- **A group of one is not a group.** The home page's family grid shows only
-  families with two or more models, and says how many single-model groups exist
-  and where to see them. `/families/` explains what those groups are.
+- **No term is used without being defined.** `components/Glossary.tsx` holds one plain-language
+  definition per term and every page that uses jargon links to it. `MetricLegend` spells out
+  the numeric columns in one line under a table.
+- **The task is stated, not implied.** The home hero defines Heretic and abliteration, then
+  links newcomers to the plain-language methodology before asking them to search.
+- **A group of one is not a group.** The home family grid shows only families with two or more
+  models. `/families/` lists every group with search and 24-row pagination.
+- **Measured is not the same as verified.** A model with published recipes but no verified
+  best says `no verified best`; only models with no measured recipes say `unmeasured`.
+
+Explorers keep their prerendered first rows visible while the full browser index loads.
+Deep-link filters stay paused until that index is ready. A failed request stops the loading
+state, explains that the selection is partial, and keeps the default prerendered rows rather
+than showing a false empty result. On phones, primary filters use two columns with search
+across the full row, advanced filters stay collapsed, evidence text is at least 12px, and
+brand, menu, footer and filter targets are at least 44px.
 
 
 ## Deploy
@@ -309,48 +335,40 @@ extra configuration.
 
 Three quotas matter, and every one of them fails in a different way:
 
-- **1 GB published site.** The export is `174 MB` across `5,439` files and grows
-  with the index. `verify/app-smoke.mjs` prints the size on every run, warns
-  past 700 MB and fails past 900 MB, so the wall arrives as a warning rather
-  than a deploy that stops working.
-- **10-minute Pages deployment window.** That is the ceiling that bites first.
-  Pages pushes the export to its CDN a file at a time, and the `deploy-pages`
-  action aborts the sync when its timer runs out — which leaves the previous
-  deployment serving and the site a whole cadence behind. The deploy step
-  therefore tries twice at 15 minutes each, and `app-smoke` fails past 900 MB
-  for the same reason. `out/repo` (110 MB) and `out/models` (50 MB) are the two
-  page shapes to watch as the index grows.
-- **100 GB/month bandwidth** (soft). That is roughly 200 full passes over every
-  URL, and the site publishes an `llms.txt` and a 5,366-URL sitemap that invite
-  crawlers. The first page load weighs 726 KB (632 KB of that is JS, CSS and
-  fonts), and `/data/index.json` is 1.45 MB, uncompressed because Pages does not
-  gzip. `robots.ts` is therefore a deliberate policy rather than `Allow: /`:
-  search engines and the AI crawlers that read `llms.txt` are welcome, SEO and
-  backlink scrapers are not, and everything else is asked for a five-second
-  crawl delay. GitHub emails before it throttles; it does not bill.
+- **1 GB published site.** The measured export is 275.5 MiB (288.9 MB) across 5,830 files,
+  with about 314 MiB allocated on disk. `verify/app-smoke.mjs` prints the size on every run,
+  warns past 700 MB and fails past 900 MB, so the wall arrives as a warning rather than a
+  deploy that stops working.
+- **10-minute Pages deployment window.** That is the ceiling that bites first. The deploy
+  step therefore tries twice at 15 minutes each, and `app-smoke` fails past 900 MB for the
+  same reason. The largest route groups are `out/repo` (166.4 MiB allocated) and
+  `out/models` (126.6 MiB allocated); those are the first places to inspect as the index grows.
+- **100 GB/month bandwidth** (soft). That is roughly 350 full passes over the measured export.
+  The site publishes an `llms.txt` and a 5,788-URL sitemap that invite crawlers, and the browser
+  index is 1,533,640 bytes uncompressed because Pages does not gzip it. `robots.ts` is therefore
+  a deliberate policy: search engines and the AI crawlers that read `llms.txt` are welcome,
+  SEO and backlink scrapers are not, and everything else is asked for a five-second crawl
+  delay. GitHub emails before it throttles; it does not bill.
 
 Two quotas do **not** apply and should not be chased:
 
-- **Actions minutes** are unlimited and free for standard runners in a public
-  repository. A refresh costs minutes of compute, not an allowance.
-- **Actions cache** is capped per repository at 10 GB (2.51 GB used, roughly
-  0.8 GB a month, mostly `setup-node`'s 143 MB npm cache per lockfile version).
+- **Actions minutes** are unlimited and free for standard runners in a public repository.
+- **Actions cache** is capped per repository at 10 GB.
   Past the cap GitHub evicts rather than billing or failing, so the worst case is
-  one cold crawl at ~47 minutes against a 180-minute job timeout.
+  a cold cache miss rather than a failed refresh.
 
 ### Why the export is small enough to last
 
-The first export of this site was 412 MB across 26,874 files, and 65% of every
-page was Next.js hydration payload. The App Router writes four `.txt` RSC
-payloads beside each prerendered route — `index.txt`, a byte-identical
-`__next._full.txt`, `__next._tree.txt` and a route-named segment — 21,468 files
-and 254 MB, fetched only by the client router for soft navigation and prefetch.
+The App Router writes four `.txt` RSC payloads beside each prerendered route: `index.txt`, a
+byte-identical `__next._full.txt`, `__next._tree.txt` and a route-named segment. The measured
+pre-prune build was 23,156 files and about 420 MiB, fetched only by the client router for soft
+navigation and prefetch.
 
-This site navigates with **plain anchors**, not `next/link`, so nothing asks for
-them. `scripts/prune-rsc-payloads.ts` deletes them after `next build`, taking
-the export to 174 MB and 5,439 files. The rendered pages are byte-identical:
-every route's visible text was diffed against the pre-prune build and matched
-exactly.
+This site navigates with **plain anchors**, not `next/link`, so nothing asks for them.
+`scripts/prune-rsc-payloads.ts` deletes them after `next build`. The measured shipped export is
+275.5 MiB (288.9 MB) across 5,830 files, with about 314 MiB allocated on disk. The rendered
+pages are byte-identical: every route's visible text was diffed against the pre-prune build and
+matched exactly.
 
 Two rules keep it that way, and `verify/app-smoke.mjs` enforces both: the prune
 must leave zero payload files, and `llms.txt` and `robots.txt` — which share the
@@ -359,9 +377,8 @@ would silently start depending on files that are no longer published, so
 `@next/next/no-html-link-for-pages` is disabled in `eslint.config.mjs` with that
 reason recorded.
 
-The remaining weight is still mostly framework: 65% of each page's HTML is
-inline flight data for hydration. Removing that would mean dropping hydration
-altogether, which the two client-side explorers need, so it is left alone.
+Client-side search, filters and pagination still need hydration, but no current per-page weight
+or framework-percentage claim is published without a fresh browser measurement.
 
 Set `NEXT_PUBLIC_SITE_URL` only if the site is served from a domain other than
 the default; it drives the canonical tags, sitemap, robots.txt and the social
@@ -498,7 +515,7 @@ written by hand and left to rot.
 | Path | Contents |
 | :-- | :-- |
 | `src/app/` | route tree, all prerendered; `opengraph-image` was removed in favour of a committed `og.png` |
-| `src/components/` | tables, badges and the two client explorers |
+| `src/components/` | tables, badges, evidence primitives, explorers and paged family browsing |
 | `src/lib/parse/` | model-card → structured metrics |
 | `src/lib/ingest/` | classification, origin resolution, recipe grouping |
 | `src/lib/scoring.ts`, `query.ts`, `dataset.ts` | scoring, filtering, build-time snapshot access |

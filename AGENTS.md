@@ -101,11 +101,11 @@ ablation recipes, and ranks them by KL divergence and refusal rate.
 - Keep the site static-exportable: no route handlers, no server actions, no
   `searchParams` in server pages.
 - Internal links are plain `<a>` anchors, never `next/link`. The App Router
-  emits four RSC payloads per route (23,156 files, about 415 MiB in the final
+  emits four RSC payloads per route (23,156 files, about 420 MiB in the final
   build); `scripts/prune-rsc-payloads.ts` deletes them so the export fits
-  GitHub Pages, leaving 5,830 files and 272 MiB of file content (`du` reports
-  about 308 MiB allocated), and a `<Link>` would fetch files that are no longer
-  published.
+  GitHub Pages, leaving 5,830 files, 275.5 MiB of file content and about 314 MiB
+  allocated (`du` reports the allocation); a `<Link>` would fetch files that are
+  no longer published.
 - Actions are pinned to 40-character commit SHAs, never tags: the workflow
   holds `contents: write` and `pages: write`, so a moved tag would run
   attacker code with push rights. Dependabot moves the pins monthly, and action
