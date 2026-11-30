@@ -13,7 +13,13 @@ Shared UI: application shell, tables, badges and the two interactive explorers
 - `SearchForm.tsx` — accessible GET search against `/models/?q=`
 - `ui.tsx` — primitives (Card, Stat, Badge, ScorePill, VerificationBadge,
   Breadcrumbs, MetricLegend, HubLink)
-- `RecipeTable.tsx` — ranked table, safe in server and client trees
+- `RecipeTable.tsx` — responsive ranked table and mobile result rows, safe in
+  server and client trees; `compact` keeps the home table to its seven evidence columns
+- `MetricTrace.tsx` — server-safe KL, refusal and score bars with explicit
+  unavailable states; measurement math stays in `lib/metric-trace.ts`
+- `FeaturedModel.tsx` — real top-verified model passport with provenance labels
+  and safe source links
+- `QuickPaths.tsx` — the home page's three divided discovery links
 - `LeaderboardExplorer.tsx` — client filters, URL state, pagination
 - `ModelExplorer.tsx` — client model search and pagination
 - `Glossary.tsx` — plain-language definitions for every term the tables use

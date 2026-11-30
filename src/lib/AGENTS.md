@@ -15,6 +15,8 @@ Pure domain logic and the build-time dataset loader.
 - `snapshot.ts` — assembles the published snapshot from raw crawl data
 - `dataset.ts` — server-only loader for `data/snapshot.json`
 - `format.ts` — display formatting
+- `metric-trace.ts` — bounded, null-safe bar percentages for KL, refusals and
+  score; UI components consume these helpers instead of re-deriving measurement math
 - `navigation.ts` — pathname matching for active shell-navigation sections
 - `site.ts` — the canonical origin, the only place the domain is written. Every
   consumer (canonical tags, sitemap, robots.txt, JSON-LD, the OG card, llms.txt)

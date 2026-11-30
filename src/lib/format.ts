@@ -18,9 +18,9 @@ export function formatKl(value: number | null): string {
   return value.toFixed(2);
 }
 
-export function formatScore(value: number | null): string {
+export function formatScore(value: number | null, digits = 1): string {
   if (value === null || Number.isNaN(value) || value <= 0) return "—";
-  return value.toFixed(1);
+  return value.toFixed(digits);
 }
 
 export function formatDate(value: string): string {

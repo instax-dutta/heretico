@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
+import { ArrowRight } from "@phosphor-icons/react/ssr";
+import { FeaturedModel } from "@/components/FeaturedModel";
 import { Glossary } from "@/components/Glossary";
+import { QuickPaths } from "@/components/QuickPaths";
 import { RecipeTable } from "@/components/RecipeTable";
-import { Card, MetricLegend, Stat } from "@/components/ui";
+import { SearchForm } from "@/components/SearchForm";
+import { MetricLegend, Stat } from "@/components/ui";
 import { getSnapshot, getTopRows } from "@/lib/dataset";
-import { familyHref, formatCompact, formatDate } from "@/lib/format";
+import { familyHref, formatCompact, formatDate, formatScore } from "@/lib/format";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -12,134 +16,137 @@ export const metadata: Metadata = {
 export default function HomePage() {
   const snapshot = getSnapshot();
   const top = getTopRows(10);
+  const featured = top.find((row) => row.recipe.verification === "verified") ?? null;
+
   // A "family" of one model is not a family: it is a model whose name the
   // classifier could not place. Showing those next to Qwen and Llama makes the
   // browse grid noise, so they live on the families page instead.
   const families = [...snapshot.families]
     .filter((family) => family.originCount >= 2)
-    .sort((a, b) => b.originCount - a.originCount)
+    .sort((a, b) => b.originCount - a.originCount || a.label.localeCompare(b.label))
     .slice(0, 12);
   const smallFamilies = snapshot.families.filter((family) => family.originCount < 2).length;
 
+  const originFamily = new Map(snapshot.origins.map((origin) => [origin.id, origin.familySlug]));
+  const measuredByFamily = new Map<string, number>();
+  for (const recipe of snapshot.recipes) {
+    const slug = originFamily.get(recipe.originId);
+    if (slug) measuredByFamily.set(slug, (measuredByFamily.get(slug) ?? 0) + 1);
+  }
+  const scoreByRecipe = new Map(snapshot.recipes.map((recipe) => [recipe.id, recipe.score]));
+
   return (
-    <div className="flex flex-col gap-10">
-      <section className="flex flex-col gap-4">
-        <h1 className="max-w-3xl text-3xl font-semibold tracking-tight sm:text-4xl">
-          Find the best Heretic version of any open model.
-        </h1>
-        <p className="max-w-2xl text-zinc-400">
-          &ldquo;Abliteration&rdquo; removes a model&apos;s refusal behaviour by editing its
-          weights. It works, but the weights move a little too, and that movement can cost
-          quality. Thousands of people have published the result here. This site reads their
-          model cards, works out which version is the cleanest, and ranks them.
-        </p>
-        <form action="/models/" method="get" className="flex max-w-xl gap-2">
-          <input
-            type="search"
-            name="q"
-            placeholder="Qwen3-4B, gemma-3-12b-it, gpt-oss-20b…"
-            className="w-full rounded-md border px-3 py-2 text-sm outline-none focus:border-zinc-500 border-zinc-700 bg-zinc-900"
-            aria-label="Search for a model"
-          />
-          <button
-            type="submit"
-            className="rounded-md px-4 py-2 font-medium bg-zinc-100 text-zinc-900 hover:bg-zinc-300"
-          >
-            Find
-          </button>
-        </form>
-        <p className="max-w-xl text-xs text-zinc-500">
-          Search for the <strong className="font-medium text-zinc-400">original</strong> model,
-          not the uncensored one &mdash; &ldquo;Qwen3-4B&rdquo;, not
-          &ldquo;Qwen3-4B-Uncensored-Heretic&rdquo;. Every version of a model is grouped under
-          the one it came from.
-        </p>
+    <div className="home">
+      <section className={featured ? "hero" : "hero hero--single"} aria-labelledby="home-title">
+        <div className="hero__copy">
+          <h1 className="hero__title" id="home-title">
+            Find the cleanest Heretic version of your model.
+          </h1>
+          <p className="hero__lede">
+            Search the original model name. We group every published conversion, show the
+            strongest evidence, and explain what the numbers mean.
+          </p>
+          <div className="hero__search">
+            <SearchForm id="home-model-search" submitLabel="Search models" />
+          </div>
+          <p className="hero__helper" id="home-search-help">
+            Use the base model name, not “uncensored” or “Heretic”. For example, search Qwen3-4B.
+          </p>
+          <a className="hero__secondary" href="/methodology/">
+            How ranking works
+            <ArrowRight size={15} weight="bold" aria-hidden="true" />
+          </a>
+        </div>
+        {featured ? <FeaturedModel row={featured} /> : null}
       </section>
 
-      <section className="grid grid-cols-2 gap-6 rounded-lg border p-5 sm:grid-cols-4 border-zinc-800 bg-zinc-950">
-        <Stat label="Models indexed" value={formatCompact(snapshot.totals.origins)} hint="canonical base models" />
+      <section className="data-strip" aria-label="Directory summary">
+        <Stat label="Canonical models" value={formatCompact(snapshot.totals.origins)} hint="original models grouped" />
         <Stat
-          label="Ranked conversions"
-          value={formatCompact(snapshot.totals.rankedRecipes)}
-          hint={`${formatCompact(snapshot.totals.recipes)} with published metrics`}
+          label="Measured conversions"
+          value={formatCompact(snapshot.totals.recipes)}
+          hint={`${formatCompact(snapshot.totals.rankedRecipes)} ranked`}
         />
-        <Stat label="Heretic repos" value={formatCompact(snapshot.totals.verifiedRepos)} hint={`${formatCompact(snapshot.totals.repos)} discovered`} />
         <Stat
-          label="Downloads"
-          value={formatCompact(snapshot.totals.downloadsAllTime)}
-          hint={`updated ${formatDate(snapshot.updatedAt)}`}
+          label="Verified repositories"
+          value={formatCompact(snapshot.totals.verifiedRepos)}
+          hint={`${formatCompact(snapshot.totals.repos)} discovered`}
+        />
+        <Stat
+          label="Last refreshed"
+          value={<time dateTime={snapshot.updatedAt}>{formatDate(snapshot.updatedAt)}</time>}
         />
       </section>
 
-      <section>
-        <div className="mb-3 flex items-end justify-between">
+      <QuickPaths />
+
+      <section aria-labelledby="cleanest-title">
+        <div className="section-heading">
           <div>
-            <h2 className="text-xl font-semibold tracking-tight">Cleanest conversions</h2>
-            <p className="text-sm text-zinc-500">
-              Highest score across all families. Filter by size and family on the leaderboard.
+            <h2 id="cleanest-title">Cleanest conversions</h2>
+            <p>
+              Highest-scoring verified conversions across all model families. Compare like with
+              like using size and family filters.
             </p>
           </div>
-          <a className="text-sm underline" href="/leaderboard/">
-            Full leaderboard
-          </a>
+          <a href="/leaderboard/">Open leaderboard</a>
         </div>
-        <Card className="p-0">
-          <div className="px-4 py-2">
-            <RecipeTable rows={top} />
-            <MetricLegend />
-          </div>
-        </Card>
+        <div className="table-shell">
+          <RecipeTable rows={top} compact />
+          <MetricLegend />
+        </div>
       </section>
 
-      <section>
-        <div className="mb-3 flex items-end justify-between">
-          <h2 className="text-xl font-semibold tracking-tight">Browse by family</h2>
-          <a className="text-sm underline" href="/families/">
-            All families
-          </a>
+      <section aria-labelledby="families-title">
+        <div className="section-heading">
+          <div>
+            <h2 id="families-title">Browse by model family</h2>
+            <p>
+              Families group generations of the same model line. Pick one to compare every base
+              model and its best conversion.
+            </p>
+          </div>
+          <a href="/families/">All families</a>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {families.map((family) => (
-            <a
-              key={family.slug}
-              href={familyHref(family.slug)}
-              className="rounded-lg border p-4 border-zinc-800 bg-zinc-950 hover:border-zinc-600"
-            >
-              <div className="font-medium">{family.label}</div>
-              <div className="text-xs text-zinc-500">
-                {family.originCount} models · {family.rankedRecipeCount} ranked
-              </div>
-            </a>
-          ))}
+        <div className="family-grid">
+          {families.map((family) => {
+            const bestScore = family.bestRecipeId
+              ? scoreByRecipe.get(family.bestRecipeId) ?? null
+              : null;
+            return (
+              <a className="family-tile" href={familyHref(family.slug)} key={family.slug}>
+                <strong>{family.label}</strong>
+                <span>{family.originCount} models</span>
+                <span>{measuredByFamily.get(family.slug) ?? 0} measured conversions</span>
+                <span className="family-tile__score">
+                  Best score <b>{formatScore(bestScore, 2)}</b>
+                </span>
+              </a>
+            );
+          })}
         </div>
         {smallFamilies > 0 ? (
-          <p className="mt-3 text-xs text-zinc-500">
+          <p className="family-note">
             {smallFamilies} more groups hold a single model each. They are on the{" "}
-            <a className="underline" href="/families/">
-              families page
-            </a>
-            .
+            <a href="/families/">families page</a>.
           </p>
         ) : null}
       </section>
 
-      <section className="flex flex-col gap-4">
-        <h2 className="text-xl font-semibold tracking-tight">Before you read a number</h2>
-        <p className="max-w-3xl text-zinc-400">
-          Every number here is self-reported by whoever published the model. This site never
-          re-runs an evaluation, so what it can tell you is what stands behind a number: whether
-          the repository also ships real weights, and whether the reported damage is one an
-          abliteration can physically produce. A row that rests on its model card alone still
-          ranks, but it can never come first.
-        </p>
-        <Glossary />
-        <p className="text-sm text-zinc-500">
-          The{" "}
-          <a className="underline" href="/methodology/">
-            methodology page
-          </a>{" "}
-          has the exact scoring formula and the full list of caveats.
-        </p>
+      <section className="trust-section" aria-labelledby="trust-title">
+        <div className="trust-section__copy">
+          <h2 id="trust-title">What these numbers can and cannot say</h2>
+          <p>
+            Every metric is self-reported by the publisher. We never re-run an evaluation.
+            Verification means the repository ships real weights and reports a physically
+            plausible KL value; it does not prove the number is true.
+          </p>
+          <a className="button-secondary" href="/methodology/">
+            Read the full methodology
+            <ArrowRight size={15} weight="bold" aria-hidden="true" />
+          </a>
+        </div>
+        <Glossary title="Plain-language glossary" />
       </section>
     </div>
   );

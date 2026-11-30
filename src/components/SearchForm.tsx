@@ -1,9 +1,15 @@
 import { ArrowRight, MagnifyingGlass } from "@phosphor-icons/react/ssr";
 
-export function SearchForm() {
+export function SearchForm({
+  id = "global-model-search",
+  submitLabel = "Search",
+}: {
+  id?: string;
+  submitLabel?: string;
+}) {
   return (
     <form className="search-form" action="/models/" method="get" role="search">
-      <label className="sr-only" htmlFor="global-model-search">
+      <label className="sr-only" htmlFor={id}>
         Search canonical base models
       </label>
       <div className="search-field">
@@ -15,14 +21,14 @@ export function SearchForm() {
         />
         <input
           className="search-field__input"
-          id="global-model-search"
+          id={id}
           type="search"
           name="q"
-          placeholder="Search an original model, e.g. Qwen3-4B"
+          placeholder="Search the original model, e.g. Qwen3-4B…"
           autoComplete="off"
         />
         <button className="search-field__submit" type="submit">
-          Search
+          {submitLabel}
           <ArrowRight size={15} weight="bold" aria-hidden="true" />
         </button>
       </div>

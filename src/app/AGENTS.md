@@ -34,6 +34,9 @@ plus one JSON index for browser-side filtering.
 - A "family" of one model is not a family. The home page's browse grid shows
   only families with two or more models and says how many single-model groups
   exist; `/families/` lists them all and explains what they are.
+- The home passport uses the current top verified leaderboard row and is omitted
+  when none exists. Summary and family evidence come from the snapshot; downloads
+  are not a hero metric.
 - `/repo/` generates a page only for artifacts that published metrics
   (`getMeasuredRepos`). `sitemap.ts` and the model artifact table must agree, or
   links 404. Model pages also emit JSON-LD for assistants.

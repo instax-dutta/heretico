@@ -59,7 +59,16 @@ async function get(pathname) {
 
 try {
   const checks = [
-    ["/", ["Find the best Heretic version", "Cleanest conversions"]],
+    [
+      "/",
+      [
+        "Find the cleanest Heretic version",
+        "Cleanest conversions",
+        "Browse by model family",
+        "What these numbers can and cannot say",
+        "Plain-language glossary",
+      ],
+    ],
     ["/leaderboard/", ["Leaderboard", "ranked conversions", "KL"]],
     ["/models/", ["Models", "Best score"]],
     ["/families/", ["Families", "ranked conversions"]],
