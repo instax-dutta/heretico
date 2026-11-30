@@ -57,14 +57,16 @@
 - Modify: `src/app/page.tsx`
 - Modify: `src/components/RecipeTable.tsx`
 - Create: `src/components/MetricTrace.tsx`
+- Create: `src/lib/metric-trace.ts`
+- Create: `tests/metric-trace.test.ts`
 - Create: `src/components/FeaturedModel.tsx`
 - Create: `src/components/QuickPaths.tsx`
 
 **Interfaces:**
 - Consumes: `getSnapshot`, `getTopRows`, `LeaderboardRow`, `Recipe`, `Origin`, and `.superpowers/sdd/2026-11-30-ui-redesign/visual-direction.md`.
-- Produces: `MetricTrace` for KL/refusal/score real-data bars; `FeaturedModel`; `QuickPaths`; responsive `RecipeTable` with desktop table and mobile rows.
+- Produces: `metric-trace.ts` pure bar-domain helpers; `MetricTrace` for KL/refusal/score real-data bars; `FeaturedModel`; `QuickPaths`; responsive `RecipeTable` with desktop table and mobile rows.
 
-- [ ] Add a focused failing test for `MetricTrace` bar bounds and unavailable values before implementing it.
+- [ ] Add a focused failing test for `metric-trace.ts` bar bounds and unavailable values before implementing it.
 - [ ] Rebuild home hero with left-aligned promise, original-model search, plain-language helper, and real top-model evidence panel.
 - [ ] Add compact data summary, three clear discovery paths, top conversions table, family browser, and plain-language trust/glossary sections.
 - [ ] Add `MetricTrace` using actual `kl`, `refusals`, `refusalTotal`, and `score`; no synthetic data.
