@@ -294,7 +294,7 @@ describe("family directory pages", () => {
   });
 
   it("does not list measured but unverified origins as unmeasured", async () => {
-    const measured = getOrigin("Qwen/Qwen3-4B")!;
+    const measured = getOrigin("Qwen/Qwen3-32B")!;
     expect(measured.bestRecipeId).toBeNull();
     expect(measured.recipeCount).toBeGreaterThan(0);
     const markup = renderToStaticMarkup(await FamilyPage(familyProps("qwen-3")));
@@ -302,7 +302,7 @@ describe("family directory pages", () => {
       /<details class="panel unmeasured-panel"[\s\S]*?<\/details>/,
     )?.[0];
     expect(panel).toBeDefined();
-    expect(text(panel!)).not.toMatch(/(?:^|, )Qwen3-4B(?:,|$)/);
+    expect(text(panel!)).not.toMatch(/(?:^|, )Qwen3-32B(?:,|$)/);
   });
 
   it("does not offer a measured-model search when the family has no measurements", async () => {
@@ -346,7 +346,7 @@ describe("model detail page", () => {
   });
 
   it("distinguishes measured but unverified models from unmeasured models", async () => {
-    const measured = getOrigin("Qwen/Qwen3-4B")!;
+    const measured = getOrigin("Qwen/Qwen3-32B")!;
     expect(measured.bestRecipeId).toBeNull();
     expect(measured.recipeCount).toBeGreaterThan(0);
     const markup = renderToStaticMarkup(await ModelPage(modelProps(measured.id)));

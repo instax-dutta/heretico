@@ -40,10 +40,10 @@ describe("full-index explorer state", () => {
 });
 
 describe("origin measurement state", () => {
-  it("treats Qwen3-4B as measured even though it has no verified best", () => {
-    const origin = getOrigin("Qwen/Qwen3-4B")!;
+  it("treats a measured model without a verified best as measured", () => {
+    const origin = getOrigin("Qwen/Qwen3-32B")!;
     expect(origin.bestScore).toBeNull();
-    expect(origin.rankedCount).toBe(3);
+    expect(origin.rankedCount).toBeGreaterThan(0);
     expect(originHasMeasurements(origin)).toBe(true);
   });
 

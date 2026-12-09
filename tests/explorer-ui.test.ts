@@ -213,7 +213,7 @@ describe("explorer page composition", () => {
   });
 
   it("shows no verified best for a measured model without labelling it unmeasured", () => {
-    const origin = getOrigin("Qwen/Qwen3-4B")!;
+    const origin = getOrigin("Qwen/Qwen3-32B")!;
     const markup = renderToStaticMarkup(
       createElement(ModelExplorer, { initialOrigins: [origin], families: [], total: 1 }),
     );
