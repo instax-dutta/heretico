@@ -22,6 +22,9 @@ Turn a free-form Hugging Face model card into structured provenance and metrics.
   `This model | Original` and `Original | This model`.
 - `refusalTotal` defaults to 100 only when the card omits a denominator for a
   bare count; otherwise the record stays unranked.
+- Physically impossible values (`kl < 0`, `refusals < 0`, `refusals > total`,
+  `total <= 0`) and hyphenated suffixes like `top-1` are rejected at parse time
+  so a malformed model card never aborts `verify/snapshot.mjs`.
 - Benchmarks require an explicit "this model"/"abliterated" column. Tables that
   compare several base models are skipped rather than misattributed.
 - Base-model links are ordered by appearance and include the immediate parent

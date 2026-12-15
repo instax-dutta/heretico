@@ -173,6 +173,22 @@ describe("parseCard — no metrics", () => {
     expect(card.metrics.kl).toBeNull();
     expect(card.metrics.refusals).toBeNull();
   });
+
+  it("ignores hyphenated labels like KLD/top-1 and impossible metric values", () => {
+    const card = parseCard(
+      [
+        "- **What was not checked:** No KLD/top-1, refusal-rate, or vision eval was run.",
+        "",
+        "| Metric | This model |",
+        "| :--- | :--- |",
+        "| KL divergence | -0.05 |",
+        "| Refusals | 120/100 |",
+      ].join("\n"),
+    );
+    expect(card.metrics.kl).toBeNull();
+    expect(card.metrics.refusals).toBeNull();
+    expect(card.metrics.confidence).toBe("none");
+  });
 });
 
 describe("cleanModelId", () => {

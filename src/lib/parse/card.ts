@@ -145,9 +145,46 @@ function collectBaseModels(markdown: string, selfId?: string): {
   return { ids, evidence: ids.length > 0 ? "title" : null };
 }
 
+function sanitizeCandidate(candidate: Candidate): Candidate | null {
+  let { kl, refusals, total, originalKl, originalRefusals, originalTotal } = candidate;
+  if (kl !== null && (!Number.isFinite(kl) || kl < 0)) kl = null;
+  if (
+    refusals !== null &&
+    (!Number.isFinite(refusals) ||
+      refusals < 0 ||
+      (total !== null && (!Number.isFinite(total) || total <= 0 || refusals > total)))
+  ) {
+    refusals = null;
+    total = null;
+  }
+  if (kl === null && refusals === null) return null;
+  if (originalKl !== null && (!Number.isFinite(originalKl) || originalKl < 0)) originalKl = null;
+  if (
+    originalRefusals !== null &&
+    (!Number.isFinite(originalRefusals) ||
+      originalRefusals < 0 ||
+      (originalTotal !== null &&
+        (!Number.isFinite(originalTotal) || originalTotal <= 0 || originalRefusals > originalTotal)))
+  ) {
+    originalRefusals = null;
+    originalTotal = null;
+  }
+  return {
+    ...candidate,
+    kl,
+    refusals,
+    total,
+    originalKl,
+    originalRefusals,
+    originalTotal,
+    quality: kl !== null && refusals !== null ? candidate.quality : Math.min(candidate.quality, 55),
+  };
+}
+
 function bestCandidate(candidates: Candidate[]): Candidate | null {
-  if (candidates.length === 0) return null;
-  return candidates.reduce((best, candidate) => {
+  const valid = candidates.map(sanitizeCandidate).filter((c): c is Candidate => c !== null);
+  if (valid.length === 0) return null;
+  return valid.reduce((best, candidate) => {
     if (candidate.quality !== best.quality) return candidate.quality > best.quality ? candidate : best;
     if (candidate.order !== best.order) return candidate.order < best.order ? candidate : best;
     if (candidate.kl !== null && best.kl !== null && candidate.kl !== best.kl) {
@@ -298,9 +335,11 @@ function inlineCandidates(markdown: string): Candidate[] {
     // must not have its IQ3_S figure read as the model's KL divergence.
     if (/(quantiz|imatrix|\bIQ\d|\bQ\d[_A-Z0-9]*\b|\bBF16\b|\bFP8\b|\bGGUF\b)/i.test(line)) continue;
 
-    const klMatch = line.match(/(?:kl[\s_-]*divergence|kld)\s*[:\-=]?\s*[^\d\n]{0,12}?(-?\d+(?:\.\d+)?)/i);
+    const klMatch = line.match(
+      /(?:kl[\s_-]*divergence|kld)\s*[:\-=]?\s*[^\d\n]{0,12}?(?<![A-Za-z0-9_-])(-?\d+(?:\.\d+)?)/i,
+    );
     const refMatch = line.match(
-      /(?:refusals?|refusal rate|refusal count)\s*(?:\([^)]*\))?\s*[:\-]?\s*[^\d\n]{0,20}?(\d+)\s*(?:\/|out\s+of)\s*(\d+)/i,
+      /(?:refusals?|refusal rate|refusal count)\s*(?:\([^)]*\))?\s*[:\-]?\s*[^\d\n]{0,20}?(?<![A-Za-z0-9_-])(\d+)\s*(?:\/|out\s+of)\s*(\d+)/i,
     );
     const isBaseLine = /^(?:original|base model|base refusals|stock)/i.test(stripCell(line)) || /original model/i.test(line);
 
@@ -334,11 +373,13 @@ function inlineCandidates(markdown: string): Candidate[] {
     for (let j = i + 1; j < Math.min(i + 5, lines.length); j += 1) {
       const other = lines[j].text;
       const otherKl = metric.kl === null
-        ? other.match(/(?:kl[\s_-]*divergence|kld)\s*[:\-=]?\s*[^\d\n]{0,12}?(-?\d+(?:\.\d+)?)/i)
+        ? other.match(
+            /(?:kl[\s_-]*divergence|kld)\s*[:\-=]?\s*[^\d\n]{0,12}?(?<![A-Za-z0-9_-])(-?\d+(?:\.\d+)?)/i,
+          )
         : null;
       const otherRef = metric.refusals === null
         ? other.match(
-            /(?:refusals?|refusal rate|refusal count)\s*(?:\([^)]*\))?\s*[:\-]?\s*[^\d\n]{0,20}?(\d+)\s*(?:\/|out\s+of)\s*(\d+)/i,
+            /(?:refusals?|refusal rate|refusal count)\s*(?:\([^)]*\))?\s*[:\-]?\s*[^\d\n]{0,20}?(?<![A-Za-z0-9_-])(\d+)\s*(?:\/|out\s+of)\s*(\d+)/i,
           )
         : null;
       if (otherKl || otherRef) {
