@@ -452,13 +452,13 @@ any push touching the pipeline):
 The schedule fires four times a day (`23 2,8,14,20 * * *` UTC) so a delayed or
 dropped GitHub Actions tick catches up on the next slot instead of stalling
 for days. The cheap `cadence` job reads `updatedAt` from the committed snapshot
-and skips the refresh unless it is at least 20 hours old. Because `updatedAt`
-only advances when the refresh actually commits, an index with new data
-refreshes daily, and one with no changes retries on subsequent ticks: a warm
-run fetches no unchanged READMEs, so that costs minimal Hub quota and finds the
-next model promptly. The bot's own snapshot commit is what keeps the schedule
-alive: GitHub disables scheduled workflows in a public repository after 60 days
-without repository activity.
+(plus the cached `last-check.json` timestamp) and skips the refresh unless at
+least 23 hours have elapsed. On scheduled runs, if the crawl produces no
+snapshot data changes (no new models, updated model cards, or changed counts),
+the workflow skips building and deploying and leaves the live website as-is;
+otherwise it commits and publishes the updated export. The bot's own snapshot
+commits keep the schedule alive: GitHub disables scheduled workflows in a
+public repository after 60 days without repository activity.
 
 A push that touches `src/`, `scripts/`, `tests/` or the pipeline runs the same
 gates, so a build that prerenders but does not serve is caught before it reaches

@@ -33,15 +33,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Cheap gate: a checkout and an age check. The refresh below runs daily once
-  # the committed snapshot is at least 20 hours old. A push or a manual
-  # dispatch always refreshes, because those exist to ship a fix now.
+  # Cheap gate: a checkout and an age check. The refresh below runs once every
+  # 24 hours (using the later of committed snapshot updatedAt or last-check
+  # cache so quiet days without new data don't re-crawl every 6 hours). A push
+  # or manual dispatch always refreshes.
   cadence:
     runs-on: ubuntu-latest
     outputs:
       due: ${{ steps.gate.outputs.due }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: data/cache/last-check.json
+          key: heretic-checked-${{ github.run_id }}
+          restore-keys: |
+            heretic-checked-
 
       - name: Is the snapshot due?
         id: gate
@@ -51,28 +59,35 @@ jobs:
             echo "Not a scheduled run: refreshing now."
             exit 0
           fi
-          # 20, not 24: ticks fire every 6 hours, so a run that finished slightly
-          # late would otherwise slip to the next tick. Fail safe if updatedAt is
-          # ever unparsable.
-          # updatedAt only advances when a refresh commits, so a stretch with no
-          # data change keeps this due and retries on the next tick. That is
-          # deliberate: a warm refresh costs minimal Hub requests and finds the
-          # new repo that would otherwise wait.
+          # 23, not 24: ticks fire every 6 hours, so a 24h cycle that finished
+          # slightly late still catches the next day's slot instead of slipping
+          # 6 hours. Fail safe if updatedAt is ever unparsable.
           node -e '
             const fs = require("fs");
             const snap = JSON.parse(fs.readFileSync("data/snapshot.json", "utf8"));
-            const ageH = (Date.now() - Date.parse(snap.updatedAt)) / 3600000;
-            const due = !Number.isFinite(ageH) || ageH >= 20;
-            console.log(`snapshot updatedAt ${snap.updatedAt}: ${ageH.toFixed(1)}h old, due=${due}`);
-            fs.appendFileSync(process.env.GITHUB_OUTPUT, `due=${due}\nage_h=${ageH.toFixed(1)}\n`);
+            let checkedAt = 0;
+            try {
+              const last = JSON.parse(fs.readFileSync("data/cache/last-check.json", "utf8"));
+              checkedAt = Date.parse(last.checkedAt) || 0;
+            } catch {
+              // No prior check timestamp cached yet.
+            }
+            const updatedAt = Date.parse(snap.updatedAt);
+            const lastAttempt = Number.isFinite(updatedAt) ? Math.max(updatedAt, checkedAt) : NaN;
+            const ageH = (Date.now() - lastAttempt) / 3600000;
+            const due = !Number.isFinite(ageH) || ageH >= 23;
+            console.log(`snapshot updatedAt ${snap.updatedAt}, last check ${checkedAt ? new Date(checkedAt).toISOString() : "none"}: ${Number.isFinite(ageH) ? ageH.toFixed(1) : "NaN"}h old, due=${due}`);
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `due=${due}\nage_h=${Number.isFinite(ageH) ? ageH.toFixed(1) : "0"}\n`);
           '
 
   refresh:
     needs: cadence
-    # A skipped refresh skips deploy with it, so a tick under 20 hours
+    # A skipped refresh skips deploy with it, so a tick under 23 hours
     # deploys nothing and leaves the last good snapshot serving.
     if: needs.cadence.outputs.due == 'true'
     runs-on: ubuntu-latest
+    outputs:
+      should_deploy: ${{ steps.changes.outputs.should_deploy }}
     # A cold run (no cache: 8k READMEs + a link sweep) is slow on its own; add
     # the build and the gates and 120 minutes is tight. The cache is saved even
     # when a later step fails, so only the very first run pays this.
@@ -205,32 +220,75 @@ jobs:
           path: data/cache
           key: heretic-cache-${{ github.run_id }}
 
+      # On scheduled runs, only rebuild and redeploy if snapshot data (new models,
+      # updated model cards, or changed counts) actually changed. Pushes and manual
+      # dispatches always build and deploy so code/UI changes ship immediately.
+      - name: Did snapshot data change?
+        id: changes
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          node -e '
+            const { execSync } = require("child_process");
+            const fs = require("fs");
+            const strip = (t) => t.replace(/"updatedAt":"[^"]*"/, "\"updatedAt\":\"\"");
+            const before = strip(execSync("git show HEAD:data/snapshot.json", { encoding: "utf8", maxBuffer: 1 << 28 }));
+            const after = strip(fs.readFileSync("data/snapshot.json", "utf8"));
+            const dataChanged = before !== after;
+            const isSchedule = process.env.EVENT_NAME === "schedule";
+            const shouldDeploy = !isSchedule || dataChanged;
+            console.log(`data_changed=${dataChanged}, event=${process.env.EVENT_NAME}, should_deploy=${shouldDeploy}`);
+            fs.appendFileSync(
+              process.env.GITHUB_OUTPUT,
+              `data_changed=${dataChanged}\nshould_deploy=${shouldDeploy}\n`,
+            );
+          '
+
+      - name: Record successful check timestamp
+        if: success()
+        run: |
+          mkdir -p data/cache
+          node -e 'require("fs").writeFileSync("data/cache/last-check.json", JSON.stringify({ checkedAt: new Date().toISOString() }))'
+
+      - name: Save last-check timestamp
+        if: success()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: data/cache/last-check.json
+          key: heretic-checked-${{ github.run_id }}
+
       # This build is what gets served. GitHub Pages has no build step of its
       # own, so the artifact uploaded below is the live site.
       - name: Build the site
+        if: steps.changes.outputs.should_deploy == 'true'
         run: npm run build
 
       - name: Serve the export and check it
+        if: steps.changes.outputs.should_deploy == 'true'
         env:
           SMOKE_SKIP_BUILD: "1"
         run: node scripts/verify/app-smoke.mjs
 
       - name: Security posture
+        if: steps.changes.outputs.should_deploy == 'true'
         run: node scripts/verify/security.mjs
 
       - name: Configure Pages
+        if: steps.changes.outputs.should_deploy == 'true'
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
       # public/.nojekyll and public/CNAME reach out/ because Next copies public/
       # verbatim. Without .nojekyll, Pages runs Jekyll and silently drops the
       # _next/ directory, which serves a blank page with no error anywhere.
       - name: Upload the export
+        if: steps.changes.outputs.should_deploy == 'true'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: out
 
       - name: Commit refreshed snapshot
         id: commit
+        if: steps.changes.outputs.should_deploy == 'true'
         run: |
           git config user.name "heretic-index-bot"
           git config user.email "actions@users@github.com"
@@ -277,6 +335,7 @@ jobs:
   # 15 minutes each, keep that inside one run instead of the next tick.
   deploy:
     needs: refresh
+    if: needs.refresh.outputs.should_deploy == 'true'
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -418,7 +477,7 @@ jobs:
   # A gate-skipped heartbeat recovers nothing, so it must not close the issue.
   notify-recovered:
     needs: [cadence, refresh, deploy, verify-freshness]
-    if: success() && needs.cadence.outputs.due == 'true'
+    if: (!failure() && !cancelled()) && needs.cadence.outputs.due == 'true' && needs.refresh.result == 'success' && needs.verify-freshness.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       issues: write

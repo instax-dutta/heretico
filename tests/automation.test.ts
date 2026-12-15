@@ -10,10 +10,15 @@ function step(job: string, name: string) {
 }
 
 describe("refresh workflow regressions", () => {
-  it("refreshes daily off redundant multi-tick cron scheduling", () => {
+  it("refreshes every 24 hours off redundant multi-tick cron scheduling", () => {
     expect(refresh.on.schedule[0].cron).toContain(",");
-    expect(refresh.jobs.cadence.steps[1].run).toContain("ageH >= 20");
-    expect(refresh.jobs.cadence.steps[1].run).toContain("Number.isFinite(ageH)");
+    const gate = step("cadence", "Is the snapshot due?");
+    expect(gate.run).toContain("ageH >= 23");
+    expect(gate.run).toContain("Number.isFinite(ageH)");
+    expect(refresh.jobs.refresh.outputs.should_deploy).toBe(
+      "${{ steps.changes.outputs.should_deploy }}",
+    );
+    expect(refresh.jobs.deploy.if).toBe("needs.refresh.outputs.should_deploy == 'true'");
   });
 
   it("verifies tests against the refreshed snapshot before committing", () => {

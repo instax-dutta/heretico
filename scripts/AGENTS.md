@@ -84,12 +84,15 @@ Offline data pipeline and the runnable oracles behind `GATES.md`.
 - `../.github/workflows/refresh.yml` — the only path that publishes. Four daily
   off-quarter UTC schedule ticks (`23 2,8,14,20 * * *`), on demand, and on any
   push to `main` touching the pipeline; the `cadence` job skips the refresh
-  while the committed snapshot is under 20 hours old, so dropped or delayed
-  GitHub cron ticks catch up on the next slot. It crawls, rebuilds the
-  snapshot, runs the gates and post-snapshot `npm test`, checks HF links,
-  builds, prunes, uploads `out/` to Pages, commits the new snapshot, deploys,
-  checks the live site is fresh, opens or closes the `refresh-failure` issue,
-  and - after the deploy has verified - pings `HEARTBEAT_URL` on healthchecks.io.
+  while the later of `snapshot.updatedAt` and cached `last-check.json` is
+  under 23 hours old, so dropped or delayed GitHub cron ticks catch up on the
+  next slot without re-crawling every 6 hours on quiet days. It crawls, rebuilds
+  the snapshot, runs the gates and post-snapshot `npm test`, and checks HF
+  links. On scheduled runs with no snapshot data changes, it skips building and
+  deploying to leave the live site untouched; otherwise it builds, prunes,
+  uploads `out/` to Pages, commits the new snapshot, deploys, checks the live
+  site is fresh, opens or closes the `refresh-failure` issue, and - after
+  verification - pings `HEARTBEAT_URL` on healthchecks.io.
   The deploy step tries twice at 10 minutes each (`600000` ms, the action's
   maximum), because a sync that times out leaves the previous deployment
   serving and the site stale.
