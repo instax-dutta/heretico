@@ -1,5 +1,5 @@
 /**
- * Link gate: checks every Hugging Face link target referenced by the committed
+ * Link gate: checks Hugging Face link targets referenced by the committed
  * snapshot. Runs only in `refresh.yml` (has HF_TOKEN and network access).
  *
  * Exits non-zero when any artifact repo linked from the snapshot returns 404
@@ -7,88 +7,21 @@
  * but does not fail on them.
  *
  * Liveness answers are shared with the crawl through `data/cache/links.json`
- * (see scripts/lib/link-cache.ts). A full sweep of the index on every run is
- * what exhausted the Hub's rate limit and turned 429s into false 404s; ids whose
- * answer is still within the TTL are not requested again.
+ * (see scripts/lib/link-cache-core.mjs) and throttled via `hfLimiter`, so
+ * expired entries rotate smoothly without triggering Hub 429 bursts.
  *
  * Kept out of `npm test` — the suite must stay offline.
  */
 
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { checkLink } from "../lib/hf-link.mjs";
+import {
+  freshStatusStaggered,
+  readLinkCache,
+  writeLinkCache,
+} from "../lib/link-cache-core.mjs";
 import { readJson } from "./util.mjs";
 
-const HF = "https://huggingface.co";
-const CONCURRENCY = 20;
-const RETRIES = 3;
-/** Must match LINK_TTL_MS in scripts/lib/link-cache.ts. */
-const LINK_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-const CACHE_PATH = "data/cache/links.json";
-
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-/**
- * "unknown" is not "dead": the Hub throttled or errored. Only a 404 is death.
- */
-async function checkLink(id, token) {
-  const headers = { "User-Agent": "heretic-directory-link-gate" };
-  if (token) headers.Authorization = `Bearer ${token}`;
-
-  for (let attempt = 0; attempt < RETRIES; attempt += 1) {
-    try {
-      const response = await fetch(`${HF}/api/models/${id}`, {
-        headers,
-        signal: AbortSignal.timeout(10_000),
-      });
-      if (response.status === 404) return "dead";
-      if (response.status === 401 || response.status === 403) return "gated";
-      if (response.ok) {
-        try {
-          const body = await response.json();
-          return body?.gated ? "gated" : "ok";
-        } catch {
-          return "ok";
-        }
-      }
-      if (response.status === 429 || response.status >= 500) {
-        if (attempt === RETRIES - 1) break;
-        const retryAfter = Number(response.headers.get("retry-after") ?? "0");
-        await sleep(Math.min(retryAfter > 0 ? retryAfter * 1000 : 1000 * 3 ** attempt, 30_000));
-        continue;
-      }
-      return "unknown";
-    } catch {
-      if (attempt === RETRIES - 1) break;
-      await sleep(1000 * 2 ** attempt);
-    }
-  }
-  return "unknown";
-}
-
-function readCache() {
-  if (!existsSync(CACHE_PATH)) return {};
-  try {
-    return JSON.parse(readFileSync(CACHE_PATH, "utf8"));
-  } catch {
-    return {};
-  }
-}
-
-function writeCache(cache) {
-  mkdirSync("data/cache", { recursive: true });
-  const tmp = `${CACHE_PATH}.tmp`;
-  writeFileSync(tmp, JSON.stringify(cache));
-  renameSync(tmp, CACHE_PATH);
-}
-
-function freshStatus(cache, id, now) {
-  const entry = cache[id];
-  if (!entry) return null;
-  const checked = Date.parse(entry.checkedAt);
-  if (!Number.isFinite(checked) || now - checked > LINK_TTL_MS) return null;
-  return entry.status === "ok" || entry.status === "gated" || entry.status === "dead"
-    ? entry.status
-    : null;
-}
+const CONCURRENCY = 8;
 
 async function mapLimit(items, limit, iteratee) {
   const results = new Array(items.length);
@@ -122,15 +55,17 @@ async function main() {
 
   // Collect every linked id: origins + repos (recipe bestRepoIds are repo ids).
   const originIds = snapshot.origins.map((o) => o.id);
+  const originSet = new Set(originIds);
   const repoIds = snapshot.repos.map((r) => r.id);
+  const repoSet = new Set(repoIds);
   const allIds = [...new Set([...originIds, ...repoIds])];
 
-  const cache = readCache();
+  const cache = readLinkCache();
   const now = Date.now();
   const statuses = new Map();
   const toCheck = [];
   for (const id of allIds) {
-    const cached = freshStatus(cache, id, now);
+    const cached = freshStatusStaggered(cache, id, now);
     if (cached) statuses.set(id, cached);
     else toCheck.push(id);
   }
@@ -141,7 +76,10 @@ async function main() {
   );
 
   const results = await mapLimit(toCheck, CONCURRENCY, async (id) => {
-    const status = await checkLink(id, token);
+    const status = await checkLink(id, {
+      token,
+      userAgent: "heretic-directory-link-gate",
+    });
     return { id, status };
   });
 
@@ -166,8 +104,8 @@ async function main() {
       okCount += 1;
       continue;
     }
-    const isOrigin = originIds.includes(id);
-    const isRepo = repoIds.includes(id);
+    const isOrigin = originSet.has(id);
+    const isRepo = repoSet.has(id);
     if (status === "dead") {
       if (isRepo) deadArtifactRepos.push(id);
       if (isOrigin) deadOrigins.push(id);
@@ -209,10 +147,12 @@ async function main() {
 
   const errors = [];
 
-  // Dead artifact repos fail the gate: links to them should not exist. Forget
-  // the answer so the next crawl checks them again and drops them from the index.
+  // Dead artifact repos fail the gate: links to them should not exist. Mark
+  // dead so the next crawl drops them before building the snapshot.
   if (deadArtifactRepos.length > 0) {
-    for (const id of deadArtifactRepos) delete cache[id];
+    for (const id of deadArtifactRepos) {
+      cache[id] = { status: "dead", checkedAt: new Date().toISOString() };
+    }
     errors.push(
       `${deadArtifactRepos.length} linked artifact repo(s) returned 404 (deleted or renamed):`,
     );
@@ -227,7 +167,7 @@ async function main() {
     );
   }
 
-  writeCache(cache);
+  writeLinkCache(cache);
 
   // Dead origins are a warning, not a failure: origins are declared base
   // models, never crawled, so they can be wrong or gated.

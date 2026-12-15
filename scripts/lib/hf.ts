@@ -7,7 +7,19 @@
  * only per-repo request is the README.
  */
 
-import type { LinkStatus, RawRepo } from "@/lib/types";
+import type { RawRepo } from "@/lib/types";
+import { checkLink } from "./hf-link.mjs";
+import { hfLimiter, type RateLimiter } from "./rate-limit.mjs";
+
+export { checkLink };
+
+export interface CheckLinkOptions {
+  token?: string;
+  retries?: number;
+  userAgent?: string;
+  limiter?: RateLimiter;
+  onRetry?: (url: string, attempt: number, status: number) => void;
+}
 
 const HF = "https://huggingface.co";
 
@@ -56,17 +68,20 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export interface RequestOptions {
   token?: string;
   retries?: number;
+  limiter?: RateLimiter;
   onRetry?: (url: string, attempt: number, status: number) => void;
 }
 
 export async function hfFetch(url: string, options: RequestOptions = {}): Promise<Response> {
   const retries = options.retries ?? 4;
+  const limiter = options.limiter ?? hfLimiter;
   const headers: Record<string, string> = { "User-Agent": "heretic-directory-crawler" };
   if (options.token) headers.Authorization = `Bearer ${options.token}`;
 
   let lastError: unknown = new Error(`Failed to fetch ${url}`);
   for (let attempt = 0; attempt < retries; attempt += 1) {
     try {
+      await limiter.waitIfBlocked();
       const response = await fetch(url, {
         headers,
         // A stalled TLS connection must never wedge a worker forever.
@@ -81,11 +96,11 @@ export async function hfFetch(url: string, options: RequestOptions = {}): Promis
         lastError = new Error(`HF ${response.status} for ${url}`);
         if (attempt === retries - 1) break;
         options.onRetry?.(url, attempt + 1, response.status);
-        const retryAfter = Number(response.headers.get("retry-after") ?? "0");
-        await sleep(Math.min(retryAfter > 0 ? retryAfter * 1000 : 1000 * 3 ** attempt, 30_000));
+        limiter.noteThrottle(response.headers, attempt);
         continue;
       }
       if (!response.ok) throw new Error(`HF ${response.status} for ${url}`);
+      limiter.noteHeaders(response.headers);
       return response;
     } catch (error) {
       lastError = error;
@@ -206,16 +221,25 @@ export function toRawRepo(model: HFRawModel): RawRepo {
 };
 }
 
-/** README text, trying the two common casings (or only those present in siblings). */
+/**
+ * README text, trying only matching filenames when `files` (from `siblings`) is known.
+ * When `files` is provided and contains no README file, returns null with zero requests.
+ */
 export async function fetchReadme(
   id: string,
   options: RequestOptions = {},
   files?: string[],
 ): Promise<string | null> {
-  const names = files
-    ? (["README.md", "readme.md"] as const).filter((n) => files.includes(n))
-    : (["README.md", "readme.md"] as const);
-  for (const name of names.length ? names : ["README.md", "readme.md"]) {
+  let names: string[];
+  if (files !== undefined) {
+    const readmeFiles = files.filter((file) => /^readme\.md$/i.test(file));
+    if (readmeFiles.length === 0) return null;
+    readmeFiles.sort((a, b) => (a === "README.md" ? -1 : b === "README.md" ? 1 : a.localeCompare(b)));
+    names = readmeFiles;
+  } else {
+    names = ["README.md", "readme.md"];
+  }
+  for (const name of names) {
     const response = await hfFetch(`${HF}/${id}/raw/main/${name}`, options);
     if (response.ok) {
       const text = await response.text();
@@ -225,57 +249,4 @@ export async function fetchReadme(
     }
   }
   return null;
-}
-
-/**
- * Check whether a Hugging Face repo id resolves.
- *
- * Uses the Hub API (small JSON) instead of the HTML page. Returns:
- *   "ok"      — repo exists and is not access-gated
- *   "gated"   — repo exists but requires authentication/approval
- *   "dead"    — 404, the repo was deleted or renamed
- *   "unknown" — the Hub throttled or errored; this is NOT evidence of death
- *
- * Only a 404 is death. Reporting a throttled request as "dead" is what silently
- * shrank the index: 429s during a sweep dropped live repos.
- */
-export async function checkLink(
-  id: string,
-  options: RequestOptions = {},
-): Promise<LinkStatus | "unknown"> {
-  const retries = options.retries ?? 3;
-  const headers: Record<string, string> = { "User-Agent": "heretic-directory-crawler" };
-  if (options.token) headers.Authorization = `Bearer ${options.token}`;
-
-  for (let attempt = 0; attempt < retries; attempt += 1) {
-    try {
-      const response = await fetch(`${HF}/api/models/${id}`, {
-        headers,
-        signal: AbortSignal.timeout(10_000),
-      });
-      if (response.status === 404) return "dead";
-      if (response.status === 401 || response.status === 403) return "gated";
-      if (response.ok) {
-        try {
-          const body = (await response.json()) as { gated?: boolean | string };
-          return body.gated ? "gated" : "ok";
-        } catch {
-          return "ok";
-        }
-      }
-      if (response.status === 429 || response.status >= 500) {
-        if (attempt === retries - 1) break;
-        options.onRetry?.(id, attempt + 1, response.status);
-        const retryAfter = Number(response.headers.get("retry-after") ?? "0");
-        await sleep(Math.min(retryAfter > 0 ? retryAfter * 1000 : 1000 * 3 ** attempt, 30_000));
-        continue;
-      }
-      return "unknown";
-    } catch {
-      if (attempt === retries - 1) break;
-      options.onRetry?.(id, attempt + 1, 0);
-      await sleep(1000 * 2 ** attempt);
-    }
-  }
-  return "unknown";
 }
