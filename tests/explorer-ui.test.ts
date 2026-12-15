@@ -9,7 +9,7 @@ import { LeaderboardExplorer } from "@/components/LeaderboardExplorer";
 import { ModelExplorer } from "@/components/ModelExplorer";
 import { Pagination } from "@/components/Pagination";
 import { ResultSummary } from "@/components/ResultSummary";
-import { getOrigin, getTopRows } from "@/lib/dataset";
+import { getSnapshot, getTopRows } from "@/lib/dataset";
 import type { Origin } from "@/lib/types";
 
 const css = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
@@ -213,7 +213,10 @@ describe("explorer page composition", () => {
   });
 
   it("shows no verified best for a measured model without labelling it unmeasured", () => {
-    const origin = getOrigin("Qwen/Qwen3-32B")!;
+    const origin = getSnapshot().origins.find(
+      (candidate) => candidate.bestScore === null && candidate.rankedCount > 0,
+    )!;
+    expect(origin).toBeDefined();
     const markup = renderToStaticMarkup(
       createElement(ModelExplorer, { initialOrigins: [origin], families: [], total: 1 }),
     );

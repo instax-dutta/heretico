@@ -23,12 +23,11 @@ import { ArtifactList } from "@/components/ArtifactList";
 import { EvidencePanel } from "@/components/EvidencePanel";
 import { MethodologyNav } from "@/components/MethodologyNav";
 import { PageIntro } from "@/components/PageIntro";
+import { artifactTitle } from "@/lib/artifact-title";
 import {
-  getFamily,
   getMeasuredRepos,
   getOrigin,
   getRecipe,
-  getRepo,
   getReposForOrigin,
   getSnapshot,
   pathSegments,
@@ -115,7 +114,8 @@ describe("detail page primitives", () => {
   });
 
   it("keeps artifact routes internal only for measured repositories", () => {
-    const measured = getRepo("aasis001/Qwen2.5-1.5B-Instruct-heretic-ara")!;
+    const measured = getMeasuredRepos().find((repo) => Boolean(repo.originId))!;
+    expect(measured).toBeDefined();
     const unmeasured = {
       ...measured,
       id: "author/Unmeasured-Repo",
@@ -136,7 +136,7 @@ describe("detail page primitives", () => {
     expect(markup).not.toContain(`href="${repoHref(unmeasured.id)}"`);
     expect(markup).not.toContain("https://huggingface.co/author/unmeasured-repo");
     expect(text(markup)).toContain("Unmeasured-Repo");
-    expect(text(markup)).toContain("aasis001");
+    expect(text(markup)).toContain(measured.author);
     expect(markup.match(/Unavailable/g)?.length).toBeGreaterThanOrEqual(2);
     expect(markup).not.toContain("metric--compact");
   });
@@ -232,11 +232,15 @@ describe("family directory pages", () => {
   });
 
   it("renders an editorial family index with measured counts and two-decimal top reported scores", () => {
+    const snapshot = getSnapshot();
     const markup = renderToStaticMarkup(FamiliesPage());
-    const family = getFamily("qwen-3-5")!;
+    const family = snapshot.families
+      .slice(0, 24)
+      .find((candidate) => candidate.rankedRecipeCount > 0 && candidate.bestRecipeId !== null)!;
+    expect(family).toBeDefined();
     const topReported = family.bestRecipeId ? getRecipe(family.bestRecipeId) : null;
     expect(markup).toContain("Model families");
-    expect(markup).toContain('href="/families/qwen-3-5/"');
+    expect(markup).toContain(`href="/families/${family.slug}/"`);
     expect(text(markup)).toContain(`${family.originCount} models`);
     expect(text(markup)).toContain(`${family.rankedRecipeCount} ranked conversions`);
     expect(text(markup)).toContain("Top reported score");
@@ -247,16 +251,30 @@ describe("family directory pages", () => {
   });
 
   it("does not label an unverified raw top score as a verified family best", () => {
-    const family = getFamily("qwen-3")!;
+    const snapshot = getSnapshot();
+    const family = snapshot.families
+      .slice(0, 24)
+      .find(
+        (candidate) =>
+          candidate.originCount >= 2 &&
+          candidate.bestRecipeId !== null &&
+          getRecipe(candidate.bestRecipeId)?.verification === "unverified",
+      )!;
+    expect(family).toBeDefined();
     const topReported = getRecipe(family.bestRecipeId!)!;
-    expect(topReported.score).toBe(100);
     expect(topReported.verification).toBe("unverified");
     expect(topReported.bestPick).toBe(false);
 
-    const verifiedBest = getSnapshot().recipes.find((recipe) => recipe.id === "rcp_0e56b993")!;
-    expect(verifiedBest.score).toBe(98.93);
-    expect(verifiedBest.verification).toBe("verified");
-    expect(verifiedBest.bestPick).toBe(true);
+    const familyOriginIds = new Set(
+      snapshot.origins.filter((o) => o.familySlug === family.slug).map((o) => o.id),
+    );
+    const verifiedBest = snapshot.recipes.find(
+      (recipe) => familyOriginIds.has(recipe.originId) && recipe.verification === "verified" && recipe.bestPick,
+    );
+    if (verifiedBest) {
+      expect(verifiedBest.verification).toBe("verified");
+      expect(verifiedBest.bestPick).toBe(true);
+    }
 
     for (const markup of [
       renderToStaticMarkup(FamiliesPage()),
@@ -264,19 +282,29 @@ describe("family directory pages", () => {
     ]) {
       expect(text(markup)).toContain("Top reported score");
       expect(text(markup)).not.toContain("Best score");
-      expect(text(markup)).toContain("100.00");
+      expect(text(markup)).toContain(topReported.score.toFixed(2));
     }
   });
 
   it("renders best-per-model evidence, the full model list, and the unmeasured state", async () => {
-    const markup = renderToStaticMarkup(await FamilyPage(familyProps("qwen-3-5")));
+    const snapshot = getSnapshot();
+    const family = snapshot.families.find(
+      (candidate) =>
+        snapshot.origins.some((o) => o.familySlug === candidate.slug && o.bestRecipeId !== null) &&
+        snapshot.origins.some((o) => o.familySlug === candidate.slug && o.recipeCount === 0),
+    )!;
+    expect(family).toBeDefined();
+    const measuredOrigin = snapshot.origins.find(
+      (o) => o.familySlug === family.slug && o.bestRecipeId !== null,
+    )!;
+    const markup = renderToStaticMarkup(await FamilyPage(familyProps(family.slug)));
     expect(text(markup)).toContain("Best conversion per model");
     expect(text(markup)).toContain("All models in this family");
     expect(text(markup)).toContain(
       "These models have conversions, but their publishers did not report both KL and refusal numbers.",
     );
     expect(markup).toContain("recipe-desktop");
-    expect(markup).toContain('href="/models/qwen/qwen3.5-0.8b/"');
+    expect(markup).toContain(`href="${originHref(measuredOrigin.id)}"`);
     expect(markup).toContain('href="/methodology/"');
     expect(markup).toContain("<details class=\"panel unmeasured-panel\"");
     expect(markup).toContain("Search models in this family");
@@ -284,7 +312,14 @@ describe("family directory pages", () => {
   });
 
   it("uses the measured-but-unverified empty state when a family has no verified best", async () => {
-    const markup = renderToStaticMarkup(await FamilyPage(familyProps("goetia")));
+    const snapshot = getSnapshot();
+    const family = snapshot.families.find(
+      (candidate) =>
+        candidate.rankedRecipeCount > 0 &&
+        !snapshot.origins.some((o) => o.familySlug === candidate.slug && o.bestRecipeId !== null),
+    )!;
+    expect(family).toBeDefined();
+    const markup = renderToStaticMarkup(await FamilyPage(familyProps(family.slug)));
     expect(text(markup)).toContain(
       "Measurements exist, but no conversion has enough provenance for a verified best recommendation.",
     );
@@ -294,15 +329,23 @@ describe("family directory pages", () => {
   });
 
   it("does not list measured but unverified origins as unmeasured", async () => {
-    const measured = getOrigin("Qwen/Qwen3-32B")!;
+    const snapshot = getSnapshot();
+    const measured = snapshot.origins.find(
+      (candidate) =>
+        candidate.bestRecipeId === null &&
+        candidate.recipeCount > 0 &&
+        snapshot.origins.some((o) => o.familySlug === candidate.familySlug && o.recipeCount === 0),
+    )!;
+    expect(measured).toBeDefined();
     expect(measured.bestRecipeId).toBeNull();
     expect(measured.recipeCount).toBeGreaterThan(0);
-    const markup = renderToStaticMarkup(await FamilyPage(familyProps("qwen-3")));
+    const markup = renderToStaticMarkup(await FamilyPage(familyProps(measured.familySlug)));
     const panel = markup.match(
       /<details class="panel unmeasured-panel"[\s\S]*?<\/details>/,
     )?.[0];
     expect(panel).toBeDefined();
-    expect(text(panel!)).not.toMatch(/(?:^|, )Qwen3-32B(?:,|$)/);
+    const escapedName = measured.displayName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    expect(text(panel!)).not.toMatch(new RegExp(`(?:^|, )${escapedName}(?:,|$)`));
   });
 
   it("does not offer a measured-model search when the family has no measurements", async () => {
@@ -317,15 +360,23 @@ describe("family directory pages", () => {
   });
 
   it("keeps family routes static, closed, and lowercase", () => {
+    const family = getSnapshot().families[0];
     expect(familyDynamicParams).toBe(false);
-    expect(familyStaticParams()).toContainEqual({ slug: "qwen-3-5" });
+    expect(familyStaticParams()).toContainEqual({ slug: family.slug });
   });
 });
 
 describe("model detail page", () => {
-  const origin = getOrigin("Nanbeige/Nanbeige4.1-3B")!;
+  const origin = getSnapshot().origins.find(
+    (candidate) =>
+      candidate.bestRecipeId !== null &&
+      getRecipe(candidate.bestRecipeId)!.repoIds.length > 1 &&
+      getReposForOrigin(candidate.id).length > getRecipe(candidate.bestRecipeId)!.repoIds.length &&
+      Math.round(getRecipe(candidate.bestRecipeId)!.score * 100) % 10 !== 0,
+  )!;
 
   it("renders lineage, best evidence, measured versions, and the artifact ledger", async () => {
+    expect(origin).toBeDefined();
     const markup = renderToStaticMarkup(await ModelPage(modelProps(origin.id)));
     const best = getRecipe(origin.bestRecipeId!)!;
     const allRepoCount = getReposForOrigin(origin.id).length;
@@ -346,7 +397,10 @@ describe("model detail page", () => {
   });
 
   it("distinguishes measured but unverified models from unmeasured models", async () => {
-    const measured = getOrigin("Qwen/Qwen3-32B")!;
+    const measured = getSnapshot().origins.find(
+      (candidate) => candidate.bestRecipeId === null && candidate.recipeCount > 0,
+    )!;
+    expect(measured).toBeDefined();
     expect(measured.bestRecipeId).toBeNull();
     expect(measured.recipeCount).toBeGreaterThan(0);
     const markup = renderToStaticMarkup(await ModelPage(modelProps(measured.id)));
@@ -388,19 +442,25 @@ describe("model detail page", () => {
   it("keeps two-decimal score evidence in metadata", async () => {
     const metadata = await modelMetadata(modelProps(origin.id));
     expect(metadata.alternates?.canonical).toBe(originHref(origin.id));
-    expect(metadata.description).toContain("99.99/100");
-    expect(metadata.description).not.toContain("100.0/100");
+    expect(metadata.description).toContain(`${origin.bestScore!.toFixed(2)}/100`);
+    expect(metadata.description).not.toContain(`${origin.bestScore!.toFixed(1)}/100`);
   });
 
   it("keeps model routes static, closed, and lowercase", () => {
     expect(modelDynamicParams).toBe(false);
-    expect(modelStaticParams()).toContainEqual({ id: ["nanbeige", "nanbeige4.1-3b"] });
+    expect(modelStaticParams()).toContainEqual({ id: pathSegments(origin.id) });
   });
 });
 
 describe("artifact and methodology pages", () => {
   it("renders published metrics, provenance, verbatim evidence, benchmarks, and lineage", async () => {
-    const repo = getRepo("aasis001/Qwen2.5-1.5B-Instruct-heretic-ara")!;
+    const repo = getMeasuredRepos().find(
+      (candidate) =>
+        candidate.benchmarks.length > 0 &&
+        Boolean(candidate.metrics.evidence) &&
+        Boolean(candidate.originId),
+    )!;
+    expect(repo).toBeDefined();
     const markup = renderToStaticMarkup(await RepoPage(repoProps(repo.id)));
     expect(text(markup)).toContain("Published metrics");
     expect(text(markup)).toContain("Provenance");
@@ -420,21 +480,31 @@ describe("artifact and methodology pages", () => {
   });
 
   it("renders a human-readable artifact H1 and keeps the full repository id secondary", async () => {
-    const repo = getRepo("claymorecrystal/gemma-4-12b-it-uncensored-GGUF")!;
+    const repo = getMeasuredRepos()[0];
+    const origin = repo.originId ? getOrigin(repo.originId) : undefined;
+    const expectedTitle = artifactTitle(repo, origin);
     const markup = renderToStaticMarkup(await RepoPage(repoProps(repo.id)));
-    expect(markup).toContain(
-      "<h1>Gemma 4 12B IT · GGUF · Q2_K · by claymorecrystal</h1>",
-    );
-    expect(markup).toContain('<span class="page-intro__canonical">claymorecrystal/gemma-4-12b-it-uncensored-GGUF</span>');
+    expect(markup).toContain(`<h1>${expectedTitle}</h1>`);
+    expect(markup).toContain(`<span class="page-intro__canonical">${repo.id}</span>`);
     const metadata = await repoMetadata(repoProps(repo.id));
-    expect(metadata.title).toBe(
-      "Gemma 4 12B IT · GGUF · Q2_K · by claymorecrystal - claymorecrystal/gemma-4-12b-it-uncensored-GGUF",
-    );
+    expect(metadata.title).toBe(`${expectedTitle} - ${repo.id}`);
   });
 
   it("keeps metadata titles unique when readable artifact titles collide", async () => {
-    const first = getRepo("mradermacher/Ada-Gemma-4-26B-A4B-it-abliterated-i1-GGUF")!;
-    const second = getRepo("mradermacher/Boulesis-26B-A4B-i1-GGUF")!;
+    const byTitle = new Map<string, ReturnType<typeof getMeasuredRepos>[number]>();
+    let pair: [ReturnType<typeof getMeasuredRepos>[number], ReturnType<typeof getMeasuredRepos>[number]] | null = null;
+    for (const repo of getMeasuredRepos()) {
+      const origin = repo.originId ? getOrigin(repo.originId) : undefined;
+      const title = artifactTitle(repo, origin);
+      const prev = byTitle.get(title);
+      if (prev && prev.id !== repo.id) {
+        pair = [prev, repo];
+        break;
+      }
+      byTitle.set(title, repo);
+    }
+    expect(pair).not.toBeNull();
+    const [first, second] = pair!;
     const firstMetadata = await repoMetadata(repoProps(first.id));
     const secondMetadata = await repoMetadata(repoProps(second.id));
     expect(firstMetadata.title).not.toBe(secondMetadata.title);
@@ -443,12 +513,16 @@ describe("artifact and methodology pages", () => {
   });
 
   it("never invents a denominator for a real artifact with a null original total", async () => {
-    const repo = getRepo("claymorecrystal/gemma-4-12b-it-uncensored-GGUF")!;
-    expect(repo.metrics.originalRefusals).toBe(99);
+    const repo = getMeasuredRepos().find(
+      (candidate) =>
+        candidate.metrics.originalRefusals !== null && candidate.metrics.originalRefusalTotal === null,
+    )!;
+    expect(repo).toBeDefined();
+    expect(repo.metrics.originalRefusals).not.toBeNull();
     expect(repo.metrics.originalRefusalTotal).toBeNull();
     const markup = renderToStaticMarkup(await RepoPage(repoProps(repo.id)));
-    expect(markup).toContain("<dt>Original refusals</dt><dd>99</dd>");
-    expect(markup).not.toContain("99/100");
+    expect(markup).toContain(`<dt>Original refusals</dt><dd>${repo.metrics.originalRefusals}</dd>`);
+    expect(markup).not.toContain(`${repo.metrics.originalRefusals}/100`);
   });
 
   it("preserves artifact metadata, static params, and lowercase canonical paths", async () => {

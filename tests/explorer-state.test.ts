@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { originHasMeasurements, queryForIndex, readClientIndex } from "@/lib/explorer";
-import { getOrigin } from "@/lib/dataset";
+import { getSnapshot } from "@/lib/dataset";
 
 describe("full-index explorer state", () => {
   const fallback = { q: "", page: 1 };
@@ -41,7 +41,10 @@ describe("full-index explorer state", () => {
 
 describe("origin measurement state", () => {
   it("treats a measured model without a verified best as measured", () => {
-    const origin = getOrigin("Qwen/Qwen3-32B")!;
+    const origin = getSnapshot().origins.find(
+      (candidate) => candidate.bestScore === null && candidate.rankedCount > 0,
+    )!;
+    expect(origin).toBeDefined();
     expect(origin.bestScore).toBeNull();
     expect(origin.rankedCount).toBeGreaterThan(0);
     expect(originHasMeasurements(origin)).toBe(true);
