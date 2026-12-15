@@ -197,16 +197,16 @@ What breaks, how to tell, and the repair. Most of it is one of five causes.
   not pass. The step prints which of the two.
 - **A merge landed but the site did not change.** Pushes made with
   `GITHUB_TOKEN` do not trigger workflows (GitHub's recursion guard), so
-  `refresh.yml` never ran. The next 03:17 UTC tick deploys it only if the
-  `cadence` job finds the snapshot due; otherwise it waits for the tick that
-  refreshes. Dispatch the workflow to deploy now. A human push triggers it
-  immediately.
-- **Pages deploys timing out.** The export is 281.9 MiB across 5,830 files and Pages
-  gives a deployment ten minutes, so the deploy step tries twice at 15 minutes
-  each. If both fail, the previous deployment keeps serving: the site is stale,
-  not down. Re-run the failed job to publish the committed snapshot. If this
-  recurs, the export is too large for the host, and `out/repo` (168.7 MiB allocated) is the
-  first place to look.
+  `refresh.yml` never ran. The next `23 2,8,14,20 * * *` UTC tick deploys it
+  only if the `cadence` job finds the snapshot due; otherwise it waits for the
+  tick that refreshes. Dispatch the workflow to deploy now. A human push triggers
+  it immediately.
+- **Pages deploys timing out.** The export is about 294 MiB across ~6,023 files
+  and Pages' `deploy-pages` action caps each attempt at 10 minutes
+  (`600000` ms), so the deploy step tries twice. If both fail, the previous
+  deployment keeps serving: the site is stale, not down. Re-run the failed job
+  to publish the committed snapshot. If this recurs, the export is too large for
+  the host, and `out/repo` is the first place to look.
 - **Action bumps stop merging roughly a year from setup.** The
   `AUTOMERGE_TOKEN` PAT expired. Mint a fine-grained one (contents,
   pull-requests, workflows = write, this repo only) and replace the secret.

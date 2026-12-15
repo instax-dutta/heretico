@@ -31,6 +31,10 @@ Pure domain logic and the build-time dataset loader.
 ## Local Contracts
 
 - No React imports; no I/O except `dataset.ts`.
+- `naming.parseParams`, `naming.familyFor` and `naming.detectFormats` stay pure
+  and guard family version patterns against parameter-count suffixes (`qwen-4b`,
+  `Qwen3-8B`, `medgemma-4b`, `medgemma-27b`, `Qwen-1.5B`) before falling back
+  to the first meaningful model token.
 - Deterministic: identical input must produce byte-identical output. Sort every
   collection with an explicit tie-breaker.
 - Scores are 0–100 with two decimals; null/absent metrics are never coerced to 0

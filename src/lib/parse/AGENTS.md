@@ -13,6 +13,10 @@ Turn a free-form Hugging Face model card into structured provenance and metrics.
 
 - Parser output always carries `confidence` and the exact matched `evidence`.
   A number without a trustworthy label match is not a metric.
+- Heretic project provenance matches both `github.com/p-e-w/heretic` and the
+  official `heretic-project.org` homepage (used by Heretic v2 cards); bump
+  `PARSER_VERSION` in `scripts/lib/incremental.ts` when changing parser
+  semantics so cached cards re-parse locally without refetching.
 - Card confidence tops out at `medium`. Layout quality is not truth: a tidy
   table and a scrawled sentence are equally self-reported. Corroboration past
   one card is `Recipe.verification`, computed in `lib/ingest`.
