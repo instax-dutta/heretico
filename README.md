@@ -14,7 +14,7 @@ Ships as a static export to GitHub Pages (free tier, public repository);
 `NEXT_PUBLIC_SITE_URL` defaults to `https://hdir.sdad.pro`.
 
 <!-- counts:begin -->
-At the time of the committed snapshot: **10,450 repositories indexed, 7,777 verified, 1,256 canonical upstream models, 1,138 measured ablation recipes (970 verified, 168 unverified), 1,407 direct Heretic conversions**, across 115.1M downloads. 791 of the 1,256 base models have no verified conversion and therefore show no best version.
+At the time of the committed snapshot: **10,559 repositories indexed, 7,875 verified, 1,269 canonical upstream models, 1,144 measured ablation recipes (972 verified, 172 unverified), 1,412 direct Heretic conversions**, across 120.0M downloads. 803 of the 1,269 base models have no verified conversion and therefore show no best version.
 <!-- counts:end -->
 
 The index refreshes itself daily; see [Freshness](#freshness).
