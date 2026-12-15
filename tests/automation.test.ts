@@ -10,8 +10,21 @@ function step(job: string, name: string) {
 }
 
 describe("refresh workflow regressions", () => {
-  it("refreshes every 48 hours off the daily heartbeat", () => {
-    expect(refresh.jobs.cadence.steps[1].run).toContain("ageH >= 36");
+  it("refreshes daily off redundant multi-tick cron scheduling", () => {
+    expect(refresh.on.schedule[0].cron).toContain(",");
+    expect(refresh.jobs.cadence.steps[1].run).toContain("ageH >= 20");
+    expect(refresh.jobs.cadence.steps[1].run).toContain("Number.isFinite(ageH)");
+  });
+
+  it("verifies tests against the refreshed snapshot before committing", () => {
+    const steps = refresh.jobs.refresh.steps as { name?: string; run?: string }[];
+    const snapshot = steps.findIndex((candidate) => candidate.name === "Build snapshot");
+    const postTest = steps.findIndex(
+      (candidate) => candidate.name === "Verify tests against refreshed snapshot",
+    );
+    const commit = steps.findIndex((candidate) => candidate.name === "Commit refreshed snapshot");
+    expect(postTest).toBeGreaterThan(snapshot);
+    expect(commit).toBeGreaterThan(postTest);
   });
 
   it("cancels a stale in-flight refresh when new work lands", () => {

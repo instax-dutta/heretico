@@ -144,9 +144,9 @@ ablation recipes, and ranks them by KL divergence and refusal rate.
 - Three workflow files in `.github/workflows/`, plus Dependabot's hosted updater:
   - `refresh.yml` — the only path that publishes: cadence gate, crawl,
     snapshot, gates, build, prune, Pages upload, commit, deploy, live-freshness
-    check. Refreshes every 48 hours off a daily 03:17 UTC heartbeat, on demand,
-    and on any push to `main` touching the pipeline; the `cadence` job skips the
-    refresh while the committed snapshot is under 36 hours old.
+    check. Refreshes daily off four UTC schedule ticks (`23 2,8,14,20 * * *`),
+    on demand, and on any push to `main` touching the pipeline; the `cadence`
+    job skips the refresh while the committed snapshot is under 20 hours old.
   - `ci.yml` — the same gates plus `pages-dry-run` on every pull request.
   - `dependabot-auto-merge.yml` — merges dependency bumps once CI is green.
   - Dependabot's own updater — monthly, Monday.

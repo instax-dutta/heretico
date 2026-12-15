@@ -17,7 +17,7 @@ Ships as a static export to GitHub Pages (free tier, public repository);
 At the time of the committed snapshot: **10,450 repositories indexed, 7,777 verified, 1,256 canonical upstream models, 1,138 measured ablation recipes (970 verified, 168 unverified), 1,407 direct Heretic conversions**, across 115.1M downloads. 791 of the 1,256 base models have no verified conversion and therefore show no best version.
 <!-- counts:end -->
 
-The index refreshes itself every 48 hours; see [Freshness](#freshness).
+The index refreshes itself daily; see [Freshness](#freshness).
 
 Those counts are not the interesting ones. Most repositories collapse into far
 fewer base models, because one ablation is frequently published as a safetensors
@@ -438,7 +438,7 @@ silently are wired to say so.
 
 ## Freshness
 
-`.github/workflows/refresh.yml` refreshes every 48 hours (and on demand, and on
+`.github/workflows/refresh.yml` refreshes daily (and on demand, and on
 any push touching the pipeline):
 
 1. restore `data/cache/` via `actions/cache`,
@@ -449,16 +449,16 @@ any push touching the pipeline):
 6. commit `data/snapshot.json` and `public/llms.txt` if the data changed,
 7. publish `out/` to GitHub Pages.
 
-The schedule itself is a daily 03:17 UTC tick, because cron cannot express "every
-48 hours" (`*/2` on day-of-month restarts at every month boundary). The cheap
-`cadence` job reads `updatedAt` from the committed snapshot and skips the refresh
-unless it is at least 36 hours old. Because `updatedAt` only advances when the
-refresh actually commits, an index that changes on every refresh runs every 48
-hours, and one that changes on none refreshes on consecutive ticks: a warm run
-fetches no READMEs, so that costs little and is what finds the next model. The
-bot's own snapshot commit is what keeps the schedule alive: GitHub disables
-scheduled workflows in a public repository after 60 days without repository
-activity.
+The schedule fires four times a day (`23 2,8,14,20 * * *` UTC) so a delayed or
+dropped GitHub Actions tick catches up on the next slot instead of stalling
+for days. The cheap `cadence` job reads `updatedAt` from the committed snapshot
+and skips the refresh unless it is at least 20 hours old. Because `updatedAt`
+only advances when the refresh actually commits, an index with new data
+refreshes daily, and one with no changes retries on subsequent ticks: a warm
+run fetches no unchanged READMEs, so that costs minimal Hub quota and finds the
+next model promptly. The bot's own snapshot commit is what keeps the schedule
+alive: GitHub disables scheduled workflows in a public repository after 60 days
+without repository activity.
 
 A push that touches `src/`, `scripts/`, `tests/` or the pipeline runs the same
 gates, so a build that prerenders but does not serve is caught before it reaches

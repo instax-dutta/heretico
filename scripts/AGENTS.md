@@ -29,17 +29,21 @@ Offline data pipeline and the runnable oracles behind `GATES.md`.
   from the snapshot, so the index size the README states cannot drift from the
   data. `--check` exits non-zero when the block is stale; `verify/dox.mjs` runs
   it, so a hand-edited number fails the gate instead of rotting.
-- `lib/hf.ts` — Hub REST client (pagination, retries, timeouts, expansions) and
-  `checkLink` (Hub API `GET /api/models/<id>`, 10s timeout, bounded retries) for
-  `ok`/`gated`/`dead` status without downloading HTML pages. Only a 404 is
-  `dead`; a throttled or failed check is `unknown`, never death.
-- `lib/link-cache.ts` — `data/cache/links.json`, one liveness answer per repo and
-  origin id, reused for `LINK_TTL_MS` (7 days) by both the crawl and the link
-  gate. That is what turns a full sweep of ~9k ids on every run into a rotating
-  slice; the full sweep is what exhausted the Hub limit and made 429s look like
-  404s. A 7-day TTL over a 48-hour refresh means each id is rechecked roughly
-  every third or fourth run. The workflow saves this cache after the link gate,
-  not before, so the gate's refreshed answers survive into the next run.
+- `lib/hf.ts` — Hub REST client (pagination, retries, timeouts, expansions)
+  and `fetchReadme` (skips HTTP requests when `siblings` proves no README
+  exists), re-exporting `checkLink` from `lib/hf-link.mjs`
+- `lib/hf-link.mjs` — shared Hub API `GET /api/models/<id>` liveness check
+  used by both the crawl and `verify/links.mjs`
+- `lib/rate-limit.mjs` — shared `RateLimiter` coordinating `Retry-After` /
+  `RateLimit` pauses across concurrent workers on 429 or near-exhaustion
+- `lib/link-cache-core.mjs`, `lib/link-cache.ts` — `data/cache/links.json`, one
+  liveness answer per repo and origin id, reused with a 7–20 day staggered TTL
+  (`LINK_TTL_MS` base + per-ID jitter) by both the crawl and the link gate.
+  Discovery proves live existence and gated status for crawled repos, while
+  direct `checkLink` sweeps check published origins plus a rotating slice of up
+  to 400 verified repos per run and prune stale inactive entries. The workflow
+  saves this cache after the link gate, not before, so refreshed answers
+  survive into the next run.
 - `lib/freshness.mjs` — `isLiveFresh`, the exact committed-vs-live timestamp
   comparison used by `verify-freshness`; a live snapshot even one minute behind
   fails, while a newer live snapshot from an unchanged-data refresh passes.
@@ -50,9 +54,9 @@ Offline data pipeline and the runnable oracles behind `GATES.md`.
 - `verify/links.mjs` — G-links: checks every Hugging Face link target referenced
   by the committed snapshot via the Hub API. Fails on dead artifact repos (404),
   warns on dead origins, gated repos and unverified ids. Reuses the crawl's
-  `links.json` so ids checked within the TTL cost no request; a 404 evicts the
-  entry so the next crawl drops the repo. Runs only in `refresh.yml`, never in
-  `npm test` (the suite must stay offline).
+  `links.json` so ids checked within the staggered TTL cost no request; a 404
+  marks the entry `dead` so the next crawl re-checks and drops the repo. Runs
+  only in `refresh.yml`, never in `npm test` (the suite must stay offline).
 - `verify/security.mjs` — G11: actions pinned to SHAs, `pull_request_target`
   confined to `dependabot-auto-merge.yml` and then only without
   `actions/checkout` and gated to `dependabot[bot]`, `ci.yml` still running the
@@ -77,17 +81,18 @@ Offline data pipeline and the runnable oracles behind `GATES.md`.
   Merging a PR that edits `.github/workflows/` needs the `workflows` scope,
   which `GITHUB_TOKEN` cannot hold, so it uses the optional `AUTOMERGE_TOKEN`
   PAT when present and otherwise skips with an explanation.
-- `../.github/workflows/refresh.yml` — the only path that publishes. A daily
-  03:17 UTC heartbeat, on demand, and on any push to `main` touching the
-  pipeline; the `cadence` job skips the refresh while the committed snapshot is
-  under 36 hours old, because cron cannot express 48 hours and `*/2` on
-  day-of-month restarts at every month boundary. It
-  crawls, rebuilds the snapshot, runs the gates, checks HF links, builds,
-  prunes, uploads `out/` to Pages, commits the new snapshot, deploys, checks
-  the live site is fresh, opens or closes the `refresh-failure` issue, and -
-  after the deploy has verified - pings `HEARTBEAT_URL` on healthchecks.io.
-  The deploy step deploys twice at 15 minutes each, because a sync that times
-  out leaves the previous deployment serving and the site a cadence stale.
+- `../.github/workflows/refresh.yml` — the only path that publishes. Four daily
+  off-quarter UTC schedule ticks (`23 2,8,14,20 * * *`), on demand, and on any
+  push to `main` touching the pipeline; the `cadence` job skips the refresh
+  while the committed snapshot is under 20 hours old, so dropped or delayed
+  GitHub cron ticks catch up on the next slot. It crawls, rebuilds the
+  snapshot, runs the gates and post-snapshot `npm test`, checks HF links,
+  builds, prunes, uploads `out/` to Pages, commits the new snapshot, deploys,
+  checks the live site is fresh, opens or closes the `refresh-failure` issue,
+  and - after the deploy has verified - pings `HEARTBEAT_URL` on healthchecks.io.
+  The deploy step tries twice at 10 minutes each (`600000` ms, the action's
+  maximum), because a sync that times out leaves the previous deployment
+  serving and the site stale.
   Caches `data/cache` and `.next/cache`; `app-smoke` runs with
   `SMOKE_SKIP_BUILD=1` after the build step to avoid a duplicate export.
   `data/cache` uses `actions/cache/restore` plus a separate

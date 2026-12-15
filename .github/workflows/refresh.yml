@@ -2,13 +2,11 @@ name: Refresh Heretic index
 
 on:
   schedule:
-    # A daily heartbeat, off-peak UTC. The refresh itself runs every 48 hours:
-    # cron cannot express that (`*/2` on day-of-month restarts at each month
-    # boundary), so the `cadence` job below decides whether this tick refreshes.
-    # The daily tick is also what keeps the schedule alive, because GitHub
-    # disables scheduled workflows in a public repository after 60 days without
-    # repository activity.
-    - cron: "17 3 * * *"
+    # Four ticks per day off the :00/:15/:30/:45 batch spikes. GitHub Actions
+    # can delay or silently drop individual scheduled runs under queue load, so
+    # multiple daily ticks ensure a missed tick never stalls the index for days.
+    # The `cadence` job below enforces the actual refresh interval.
+    - cron: "23 2,8,14,20 * * *"
   workflow_dispatch:
   # Any push that touches the pipeline must pass the same gates before it can
   # reach the live site, otherwise a bad deploy ships from the main branch.
@@ -35,10 +33,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Cheap gate: a checkout and an age check. The refresh below costs a
-  # rate-limited crawl and a publish, so it runs every 48 hours rather than on
-  # every heartbeat. A push or a manual dispatch always refreshes, because those
-  # exist to ship a fix now.
+  # Cheap gate: a checkout and an age check. The refresh below runs daily once
+  # the committed snapshot is at least 20 hours old. A push or a manual
+  # dispatch always refreshes, because those exist to ship a fix now.
   cadence:
     runs-on: ubuntu-latest
     outputs:
@@ -54,25 +51,25 @@ jobs:
             echo "Not a scheduled run: refreshing now."
             exit 0
           fi
-          # 36, not 48: the tick is only daily, so a run that started a minute
-          # after 03:17 would otherwise read 47.9 hours two days later and
-          # slip to the third day.
+          # 20, not 24: ticks fire every 6 hours, so a run that finished slightly
+          # late would otherwise slip to the next tick. Fail safe if updatedAt is
+          # ever unparsable.
           # updatedAt only advances when a refresh commits, so a stretch with no
-          # data change keeps this due and refreshes daily. That is deliberate:
-          # a warm refresh costs no README fetches and finds the new repo that
-          # would otherwise never appear.
+          # data change keeps this due and retries on the next tick. That is
+          # deliberate: a warm refresh costs minimal Hub requests and finds the
+          # new repo that would otherwise wait.
           node -e '
             const fs = require("fs");
             const snap = JSON.parse(fs.readFileSync("data/snapshot.json", "utf8"));
             const ageH = (Date.now() - Date.parse(snap.updatedAt)) / 3600000;
-            const due = ageH >= 36;
+            const due = !Number.isFinite(ageH) || ageH >= 20;
             console.log(`snapshot updatedAt ${snap.updatedAt}: ${ageH.toFixed(1)}h old, due=${due}`);
             fs.appendFileSync(process.env.GITHUB_OUTPUT, `due=${due}\nage_h=${ageH.toFixed(1)}\n`);
           '
 
   refresh:
     needs: cadence
-    # A skipped refresh skips deploy with it, so a heartbeat under 36 hours
+    # A skipped refresh skips deploy with it, so a tick under 20 hours
     # deploys nothing and leaves the last good snapshot serving.
     if: needs.cadence.outputs.due == 'true'
     runs-on: ubuntu-latest
@@ -183,6 +180,11 @@ jobs:
       - name: Validate snapshot
         run: node scripts/verify/snapshot.mjs
 
+      # Ensure the newly built snapshot does not break any test before it can
+      # be committed to main and block subsequent CI/PR runs.
+      - name: Verify tests against refreshed snapshot
+        run: npm test
+
       # Check every HF link target in the snapshot. Fails on dead artifact
       # repos (404), warns on dead origins and gated repos. Runs only in the
       # refresh workflow, which has HF_TOKEN and network access.
@@ -290,11 +292,8 @@ jobs:
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         continue-on-error: true
         with:
-          # The export is ~5,400 files and ~169 MB, and Pages pushes it to its
-          # CDN a file at a time. Syncs have reached ten minutes, and the
-          # action's default timeout then cancels the deployment after the sync
-          # has already finished, which fails a run that published nothing.
-          timeout: 900000
+          # 600000 ms (10 minutes) is the maximum deploy-pages allows.
+          timeout: 600000
 
       # Fails the job only if both attempts fail, so notify-failure reports an
       # outage and not a transient slow sync.
@@ -302,7 +301,7 @@ jobs:
         if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         with:
-          timeout: 900000
+          timeout: 600000
 
   # Both this and the heartbeat exist because the two failure modes are
   # different: the heartbeat dies after 60 days without a commit, and a green
