@@ -9,7 +9,7 @@ import {
   type Table,
 } from "./markdown";
 
-const HERETIC_URL = /github\.com\/p-e-w\/heretic/i;
+const HERETIC_URL = /(?:github\.com\/p-e-w\/heretic|(?:www\.)?heretic-project\.org)/i;
 const HF_MODEL_URL =
   /\[([^\]]+)\]\(https?:\/\/(?:www\.)?huggingface\.co\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)\)/g;
 
@@ -514,7 +514,9 @@ export function parseCard(markdown: string, options: ParseOptions = {}): ParsedC
       body,
     ) ||
       // "an [abliterated](https://github.com/p-e-w/heretic) MiniCPM-V"
-      /\[(?:abliterated|decensored|uncensored|de-censored)\]\(https?:\/\/github\.com\/p-e-w\/heretic\)/i.test(body));
+      /\[(?:abliterated|decensored|uncensored|de-censored)\]\(https?:\/\/(?:github\.com\/p-e-w\/heretic|(?:www\.)?heretic-project\.org)\/?\)/i.test(
+        body,
+      ));
 
   // Strip link targets first: "[Heretic](https://github.com/p-e-w/heretic) v1.2.0"
   // otherwise lets the URL's characters sit between the name and the version.

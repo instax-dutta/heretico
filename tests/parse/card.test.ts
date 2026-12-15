@@ -102,6 +102,27 @@ describe("parseCard — inline single-line pair", () => {
   });
 });
 
+describe("parseCard — Heretic v2 heretic-project.org cards", () => {
+  it("recognises heretic-project.org provenance and metrics from OS-Software/llm-jp-4.1", () => {
+    const card = load("OS-Software__llm-jp-4.1-32b-a3b-thinking-uncensored-heretic-GGUF");
+    expect(card.referencesHereticProject).toBe(true);
+    expect(card.isHereticConversion).toBe(true);
+    expect(card.baseModelIds[0]).toBe("llm-jp/llm-jp-4.1-32b-a3b-thinking");
+    expect(card.metrics.kl).toBeCloseTo(0.0205);
+    expect(card.metrics.refusals).toBe(0);
+    expect(card.metrics.refusalTotal).toBe(100);
+  });
+
+  it("reads version from 'made using [Heretic](https://heretic-project.org) v2.0.0.dev0+custom'", () => {
+    const card = parseCard(
+      "This is a decensored version of [google/gemma-4-26B-A4B-it](https://huggingface.co/google/gemma-4-26B-A4B-it), made using [Heretic](https://heretic-project.org) v2.0.0.dev0+custom.",
+    );
+    expect(card.referencesHereticProject).toBe(true);
+    expect(card.isHereticConversion).toBe(true);
+    expect(card.hereticVersion).toBe("2.0.0");
+  });
+});
+
 describe("parseCard — label/value tables", () => {
   it("parses the standard metric table with a baseline column", () => {
     const card = load("richardyoung__Olmo-3-7B-Think-heretic");

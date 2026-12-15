@@ -4,7 +4,7 @@ import type { ParsedCard } from "../../src/lib/types";
  * Bump when parser semantics change. Cached markdown is re-parsed locally, so a
  * parser fix never needs a network round trip.
  */
-export const PARSER_VERSION = 3;
+export const PARSER_VERSION = 4;
 
 export interface CardCacheEntry {
   sha: string;
