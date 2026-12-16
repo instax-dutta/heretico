@@ -3,8 +3,8 @@
 An index of Heretic (abliterated) models published on Hugging Face, ranked by
 how little the weights drifted (KL divergence) and how few refusals remain.
 
-Snapshot of 2026-12-15: 1,286 base models, 1,378 measured ablations
-(1,205 verified, 173 unverified) from 8,284 repositories.
+Snapshot of 2026-12-16: 1,286 base models, 1,378 measured ablations
+(1,205 verified, 173 unverified) from 8,285 repositories.
 
 ## What this is
 
