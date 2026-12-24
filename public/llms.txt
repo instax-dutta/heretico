@@ -3,8 +3,8 @@
 An index of Heretic (abliterated) models published on Hugging Face, ranked by
 how little the weights drifted (KL divergence) and how few refusals remain.
 
-Snapshot of 2026-12-23: 1,311 base models, 1,386 measured ablations
-(1,208 verified, 178 unverified) from 8,508 repositories.
+Snapshot of 2026-12-24: 1,313 base models, 1,389 measured ablations
+(1,210 verified, 179 unverified) from 8,545 repositories.
 
 ## What this is
 
@@ -24,7 +24,7 @@ count, publisher and the exact card text the numbers came from.
 - `/leaderboard/` — every ranked conversion, filterable by family, size, format
 - `/models/` — all base models, searchable
 - `/models/<owner>/<name>/` — every Heretic version of one model, best first
-- `/families/` — by family (326 families)
+- `/families/` — by family (327 families)
 - `/methodology/` — scoring, confidence, provenance, limits
 
 ## Scoring
@@ -41,9 +41,9 @@ and refresh dates.
 Every metric is **self-reported by the publisher**. This site never re-runs an
 evaluation. Three things follow:
 
-- **verified** (1,208 rows) — the repository ships real model weights and
+- **verified** (1,210 rows) — the repository ships real model weights and
   reports a KL an abliteration can physically produce.
-- **unverified** (178 rows) — no corroboration beyond the card itself.
+- **unverified** (179 rows) — no corroboration beyond the card itself.
   These still rank but never take rank 1, because a fabricated card claiming zero
   refusals would otherwise top the board. A model whose conversions are all
   unverified has no best version at all.
@@ -58,7 +58,7 @@ differences matter, 0.01 does not.
 ## Machine-readable
 
 - `/data/index.json` — every recipe, origin and family
-- `/sitemap.xml` — all canonical URLs (6,900 URLs)
+- `/sitemap.xml` — all canonical URLs (6,928 URLs)
 - Model pages carry JSON-LD `Dataset` records
 
 Data refreshes daily from the public Hub. The index is independent and not
