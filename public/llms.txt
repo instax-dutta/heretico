@@ -3,8 +3,8 @@
 An index of Heretic (abliterated) models published on Hugging Face, ranked by
 how little the weights drifted (KL divergence) and how few refusals remain.
 
-Snapshot of 2026-12-30: 1,328 base models, 1,399 measured ablations
-(1,217 verified, 182 unverified) from 8,656 repositories.
+Snapshot of 2026-12-31: 1,330 base models, 1,399 measured ablations
+(1,217 verified, 182 unverified) from 8,681 repositories.
 
 ## What this is
 
@@ -58,7 +58,7 @@ differences matter, 0.01 does not.
 ## Machine-readable
 
 - `/data/index.json` — every recipe, origin and family
-- `/sitemap.xml` — all canonical URLs (6,994 URLs)
+- `/sitemap.xml` — all canonical URLs (6,985 URLs)
 - Model pages carry JSON-LD `Dataset` records
 
 Data refreshes daily from the public Hub. The index is independent and not
